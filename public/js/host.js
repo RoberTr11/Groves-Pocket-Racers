@@ -57,7 +57,7 @@ function showScreen(screenId) {
   if (target) target.classList.add('active');
 }
 
-// 1920x1080 Widescreen Host Canvas Renderer
+// Full 100vw x 100vh Host Canvas Renderer (1920x1080 virtual world)
 let hostCanvas, hostCtx, gameActive = false, trackIndex = 0;
 let latestPlayers = [], latestItems = [], latestItemBoxes = [], latestProjectiles = [], latestTime = 0;
 
@@ -124,7 +124,7 @@ function hostLoop() {
   // Widescreen Mini-Leaderboard Top Right
   hostCtx.fillStyle = 'rgba(0, 0, 0, 0.75)';
   hostCtx.fillRect(1620, 30, 270, 240);
-  hostCtx.fillStyle = '#00fff0';
+  hostCtx.fillStyle = '#00f5d4';
   hostCtx.font = 'bold 18px sans-serif';
   hostCtx.fillText('LEADERBOARD', 1690, 65);
 

@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Groves-Pocket-Racers — Mobile Controller</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <div id="client-container">
-    <!-- Join & Character Select Screen (Default Active) -->
+    <!-- Join & Character Select Screen -->
     <div id="screen-join" class="screen active">
       <h1>Pocket Racers</h1>
       <div style="display: flex; gap: 10px; margin-bottom: 12px; justify-content: center; width: 100%;">
@@ -78,11 +78,11 @@
           <div class="ctrl-btn" id="btn-left">◀</div>
           <div class="ctrl-btn" id="btn-right">▶</div>
         </div>
-        <div class="ctrl-btn" id="btn-drift" style="width: 234px; height: 50px; border-radius: 25px; background: #222; font-size: 0.95rem;">DRIFT / BOOST</div>
+        <div class="ctrl-btn" id="btn-drift" style="width: 234px; height: 50px; min-width: 234px; min-height: 50px; border-radius: 25px; background: #222; font-size: 0.95rem;">DRIFT / BOOST</div>
       </div>
 
       <!-- Center Top: Auto-Gas Toggle Pill -->
-      <div style="position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.6); padding: 4px 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1);">
+      <div style="position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.6); padding: 4px 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); z-index: 20;">
         <label style="font-size: 0.75rem; color: #aaa;">Auto-Gas</label>
         <input type="checkbox" id="autogas-toggle" style="width: 18px; height: 18px; cursor: pointer;">
       </div>
