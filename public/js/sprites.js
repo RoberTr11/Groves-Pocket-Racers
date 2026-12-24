@@ -1,5 +1,5 @@
 const Sprites = {
-  drawCar(ctx, carModel, color, angle, speed, isSpinning) {
+  drawCar(ctx, carModel, color, angle, speed, isSpinning, driftCharge) {
     ctx.save();
     ctx.rotate(angle);
 
@@ -8,73 +8,98 @@ const Sprites = {
     }
 
     // Drop Shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 32, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 26, 16, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // Drift Sparks
+    if (driftCharge > 0) {
+      ctx.fillStyle = driftCharge > 35 ? '#00ffff' : '#ffaa00';
+      ctx.beginPath();
+      ctx.arc(-22, -12 + Math.random() * 24, 6 + Math.random() * 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     if (carModel === 'Dark Father') {
+      // Twin-Engine Pod Racer
       ctx.fillStyle = '#222';
-      ctx.fillRect(-28, -22, 56, 10);
-      ctx.fillRect(-28, 12, 56, 10);
+      ctx.fillRect(-24, -18, 48, 8);
+      ctx.fillRect(-24, 10, 48, 8);
       ctx.fillStyle = '#ff2222';
-      ctx.fillRect(-18, -10, 36, 20);
+      ctx.fillRect(-14, -8, 28, 16);
+      // Engine Glow Beams
+      ctx.fillStyle = '#ff3300';
+      ctx.fillRect(-34, -16, 10, 4);
+      ctx.fillRect(-34, 12, 10, 4);
     } else if (carModel === 'Doc Clock') {
+      // Gullwing DeLorean
       ctx.fillStyle = '#b0c4de';
-      ctx.fillRect(-26, -14, 52, 28);
-      ctx.fillStyle = '#333';
-      ctx.fillRect(-6, -16, 12, 32);
+      ctx.fillRect(-22, -12, 44, 24);
+      ctx.fillStyle = '#00ffff';
+      ctx.fillRect(-6, -14, 12, 28); // flux capacitor glow
     } else if (carModel === 'Plumber Bro') {
+      // Red Pipe Kart
       ctx.fillStyle = '#e60012';
       ctx.beginPath();
-      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.arc(0, 0, 15, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#0066cc';
-      ctx.fillRect(-10, -10, 20, 20);
+      ctx.fillRect(-8, -8, 16, 16);
     } else if (carModel === 'Cap\'n Sparrowhawk') {
+      // Wheeled Pirate Galleon
       ctx.fillStyle = '#8b4513';
-      ctx.fillRect(-30, -16, 60, 32);
+      ctx.fillRect(-26, -14, 52, 28);
       ctx.fillStyle = '#f5deb3';
-      ctx.fillRect(-12, -12, 24, 24);
+      ctx.fillRect(-10, -10, 20, 20);
     } else if (carModel === 'The Bat-Knight') {
+      // Jet Tumbler with bat-wings
       ctx.fillStyle = '#1a1a1a';
       ctx.beginPath();
-      ctx.moveTo(-30, -18);
-      ctx.lineTo(30, -24);
-      ctx.lineTo(30, 24);
-      ctx.lineTo(-30, 18);
+      ctx.moveTo(-25, -16);
+      ctx.lineTo(25, -20);
+      ctx.lineTo(25, 20);
+      ctx.lineTo(-25, 16);
       ctx.closePath();
       ctx.fill();
+      ctx.fillStyle = '#333';
+      ctx.beginPath();
+      ctx.moveTo(-10, -25);
+      ctx.lineTo(0, -15);
+      ctx.lineTo(10, -25);
+      ctx.fill();
     } else if (carModel === 'Martian Marvin') {
+      // Retro UFO Saucer
       ctx.fillStyle = '#32cd32';
       ctx.beginPath();
-      ctx.ellipse(0, 0, 28, 28, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 24, 24, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(135, 206, 250, 0.75)';
+      ctx.fillStyle = 'rgba(135, 206, 250, 0.8)';
       ctx.beginPath();
-      ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
       ctx.fill();
     } else if (carModel === 'Mad Maxine') {
+      // Spiked V8 Interceptor
       ctx.fillStyle = '#333';
-      ctx.fillRect(-28, -16, 56, 32);
+      ctx.fillRect(-24, -14, 48, 28);
       ctx.fillStyle = '#ff8c00';
-      ctx.fillRect(-12, -8, 24, 16);
-      ctx.fillStyle = '#888';
-      ctx.fillRect(2, -6, 10, 12);
+      ctx.fillRect(-10, -6, 20, 12);
+      ctx.fillStyle = '#aaa';
+      ctx.fillRect(2, -4, 8, 8); // supercharger blower
     } else {
-      // Ash Ketchup
+      // Ash Ketchup (Poké-Buggy)
       ctx.fillStyle = '#ffcc00';
-      ctx.fillRect(-22, -14, 44, 28);
+      ctx.fillRect(-18, -12, 36, 24);
       ctx.fillStyle = '#ff0000';
-      ctx.fillRect(-22, -14, 22, 28);
+      ctx.fillRect(-18, -12, 18, 24);
     }
 
     // Wheels
     ctx.fillStyle = '#111';
-    ctx.fillRect(-16, -22, 12, 8);
-    ctx.fillRect(6, -22, 12, 8);
-    ctx.fillRect(-16, 14, 12, 8);
-    ctx.fillRect(6, 14, 12, 8);
+    ctx.fillRect(-14, -18, 10, 6);
+    ctx.fillRect(4, -18, 10, 6);
+    ctx.fillRect(-14, 12, 10, 6);
+    ctx.fillRect(4, 12, 10, 6);
 
     ctx.restore();
   },
@@ -82,24 +107,26 @@ const Sprites = {
   drawItem(ctx, type, x, y) {
     ctx.save();
     ctx.translate(x, y);
-    if (type === 'oil') {
-      ctx.fillStyle = 'rgba(15, 15, 15, 0.9)';
+    if (type === 'Oil Slick') {
+      ctx.fillStyle = 'rgba(15, 15, 15, 0.85)';
       ctx.beginPath();
-      ctx.ellipse(0, 0, 30, 18, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 24, 14, 0, 0, Math.PI * 2);
       ctx.fill();
-    } else if (type === 'marble') {
+    } else if (type === 'Marbles') {
       ctx.fillStyle = '#00ffff';
-      ctx.beginPath();
-      ctx.arc(0, 0, 12, 0, Math.PI * 2);
-      ctx.fill();
+      for (let i = -8; i <= 8; i += 8) {
+        ctx.beginPath();
+        ctx.arc(i, Math.sin(i)*4, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else if (type === 'box') {
       ctx.fillStyle = '#ffd700';
-      ctx.fillRect(-18, -18, 36, 36);
+      ctx.fillRect(-16, -16, 32, 32);
       ctx.strokeStyle = '#ff4500';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(-18, -18, 36, 36);
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-16, -16, 32, 32);
       ctx.fillStyle = '#fff';
-      ctx.font = 'bold 20px sans-serif';
+      ctx.font = 'bold 18px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('?', 0, 0);

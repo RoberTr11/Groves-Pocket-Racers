@@ -2,21 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Groves-Pocket-Racers — TV Host Display</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="host-container">
-    <!-- Host Lobby Screen (Active by default on host.html load) -->
+    <!-- Host Lobby Screen -->
     <div id="screen-host-lobby" class="screen active">
       <h2>JOIN ON YOUR PHONE AT</h2>
       <div class="room-code-badge" id="display-room-code">----</div>
       <p style="font-size: 1.2rem; color: #00fff0;">Visit on mobile & enter room code</p>
       
-      <div class="lobby-grid" id="host-player-grid">
-        <!-- Dynamically populated player cards with Kick buttons -->
-      </div>
+      <div class="lobby-grid" id="host-player-grid"></div>
 
       <div style="display: flex; gap: 20px; align-items: center; margin-top: 20px;">
         <button class="btn" id="btn-toggle-ai">Toggle AI Bot Fill: <span id="ai-toggle-status">ON</span></button>
@@ -24,9 +22,9 @@
       </div>
     </div>
 
-    <!-- Active Race Screen -->
+    <!-- Active Race Widescreen Canvas Screen -->
     <div id="screen-host-race" class="screen">
-      <canvas id="game-canvas"></canvas>
+      <canvas id="game-canvas" width="1920" height="1080"></canvas>
     </div>
 
     <!-- Single Race Podium Screen -->
