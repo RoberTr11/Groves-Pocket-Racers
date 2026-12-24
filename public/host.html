@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Groves-Pocket-Racers — TV Host Display</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="host-container">
+    <!-- Home / Main Menu -->
+    <div id="screen-main" class="screen active">
+      <h1>Groves-Pocket-Racers</h1>
+      <p style="font-size: 1.3rem; margin-bottom: 30px; color: #aaa;">Jackbox-Style Multiplayer Party Racing</p>
+      <button class="btn" id="btn-host">CREATE GRAND PRIX ROOM</button>
+      <button class="btn" id="btn-join-main" style="background: linear-gradient(135deg, #2193b0, #6dd5ed);">JOIN ROOM ON PHONE</button>
+    </div>
+
+    <!-- Host Lobby Screen -->
+    <div id="screen-host-lobby" class="screen">
+      <h2>JOIN ON YOUR PHONE AT</h2>
+      <div class="room-code-badge" id="display-room-code">----</div>
+      <p style="font-size: 1.2rem; color: #00fff0;">Scan QR or visit site on mobile & enter code</p>
+      
+      <div class="lobby-grid" id="host-player-grid">
+        <!-- Dynamically populated player cards -->
+      </div>
+
+      <div style="display: flex; gap: 20px; align-items: center; margin-top: 20px;">
+        <button class="btn" id="btn-toggle-ai">Toggle AI Bot Fill: <span id="ai-toggle-status">ON</span></button>
+        <button class="btn btn-danger" id="btn-start-game">START 3-RACE CUP!</button>
+      </div>
+    </div>
+
+    <!-- Active Race Screen -->
+    <div id="screen-host-race" class="screen">
+      <canvas id="game-canvas"></canvas>
+    </div>
+
+    <!-- Single Race Podium Screen -->
+    <div id="screen-host-podium" class="screen">
+      <h1>Race Results & Grand Prix Points</h1>
+      <ul id="podium-results-list" style="list-style: none; text-align: center; margin: 30px 0;"></ul>
+      <button class="btn" id="btn-next-track">NEXT RACE / PODIUM</button>
+    </div>
+
+    <!-- Final Cup Podium Screen -->
+    <div id="screen-cup-podium" class="screen">
+      <h1>🏆 GRAND PRIX CHAMPIONS PODIUM 🏆</h1>
+      <div id="cup-podium-container" style="text-align: center; margin: 30px 0;"></div>
+      <button class="btn" onclick="location.reload()">MAIN MENU</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sprites.js"></script>
+  <script src="/js/tracks.js"></script>
+  <script src="/js/host.js"></script>
+</body>
+</html>

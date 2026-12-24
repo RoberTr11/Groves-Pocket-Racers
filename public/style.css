@@ -1,0 +1,190 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+  background: #121216;
+  color: #fff;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+
+#host-container, #client-container {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Host TV Display */
+.screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle, #1a1a24 0%, #0d0d12 100%);
+}
+
+.screen.active {
+  display: flex;
+}
+
+h1 {
+  font-size: 3.5rem;
+  margin-bottom: 20px;
+  background: linear-gradient(45deg, #ff416c, #ff4b2b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 4px 15px rgba(255, 65, 108, 0.4);
+}
+
+h2 {
+  font-size: 2.2rem;
+  margin-bottom: 15px;
+}
+
+.room-code-badge {
+  background: #ff4b2b;
+  color: white;
+  padding: 10px 30px;
+  font-size: 3rem;
+  font-weight: bold;
+  border-radius: 15px;
+  letter-spacing: 5px;
+  margin: 20px 0;
+  box-shadow: 0 0 30px rgba(255, 75, 43, 0.6);
+}
+
+.btn {
+  background: linear-gradient(135deg, #00b09b, #96c93d);
+  border: none;
+  color: white;
+  padding: 15px 35px;
+  font-size: 1.5rem;
+  font-weight: bold;
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 176, 155, 0.4);
+  transition: transform 0.2s, box-shadow 0.2s;
+  margin: 10px;
+}
+
+.btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px rgba(0, 176, 155, 0.6);
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #ff416c, #ff4b2b);
+  box-shadow: 0 6px 20px rgba(255, 65, 108, 0.4);
+}
+
+/* Lobby Grid */
+.lobby-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin: 30px 0;
+  max-width: 900px;
+}
+
+.player-card {
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  padding: 20px;
+  border-radius: 12px;
+  text-align: center;
+  min-width: 180px;
+}
+
+.player-card h3 {
+  font-size: 1.3rem;
+  margin-bottom: 8px;
+  color: #00fff0;
+}
+
+.player-card p {
+  font-size: 0.9rem;
+  color: #aaa;
+}
+
+/* Canvas Game View */
+#game-canvas {
+  background: #222;
+  box-shadow: 0 0 50px rgba(0,0,0,0.8);
+}
+
+/* Mobile Controller */
+.controller-wrapper {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  background: #111;
+  user-select: none;
+  touch-action: none;
+}
+
+.ctrl-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  gap: 20px;
+}
+
+.ctrl-btn {
+  width: 120px;
+  height: 120px;
+  border-radius: 60px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  color: white;
+  font-size: 1.8rem;
+  font-weight: bold;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+}
+
+.ctrl-btn:active, .ctrl-btn.pressed {
+  background: rgba(0, 255, 240, 0.4);
+  border-color: #00fff0;
+  transform: scale(0.95);
+}
+
+.ctrl-gas {
+  width: 160px;
+  height: 200px;
+  border-radius: 30px;
+  background: linear-gradient(180deg, #ff4b2b, #ff416c);
+  font-size: 2rem;
+}
+
+.ctrl-item {
+  width: 100px;
+  height: 100px;
+  border-radius: 50px;
+  background: linear-gradient(135deg, #00b09b, #96c93d);
+  font-size: 1.2rem;
+}
+
+/* Track Themed Themes */
+body.track-1 { background: #2a1508; }
+body.track-2 { background: #061826; }
+body.track-3 { background: #151226; }
