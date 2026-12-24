@@ -67,7 +67,22 @@ function applyTrackTheme(trackId) {
   document.body.className = `track-${trackId}`;
 }
 
-// Landscape thumb controller bindings
+// Landscape touch controller bindings with preventDefault to stop iOS zoom/pan
+const controllerScreen = document.getElementById('screen-controller');
+if (controllerScreen) {
+  controllerScreen.addEventListener('touchstart', (e) => {
+    if (e.target.id !== 'autogas-toggle' && !e.target.closest('#autogas-toggle')) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  controllerScreen.addEventListener('touchmove', (e) => {
+    if (e.target.id !== 'autogas-toggle' && !e.target.closest('#autogas-toggle')) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+}
+
 const btnLeft = document.getElementById('btn-left');
 const btnRight = document.getElementById('btn-right');
 const btnGas = document.getElementById('btn-gas');

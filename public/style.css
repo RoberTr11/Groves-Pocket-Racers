@@ -47,8 +47,8 @@ html, body {
 }
 
 h1 {
-  font-size: 2.5rem;
-  margin-bottom: 12px;
+  font-size: 2.2rem;
+  margin-bottom: 10px;
   background: linear-gradient(45deg, #00f5d4, #7b2cbf);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -57,35 +57,35 @@ h1 {
 }
 
 h2 {
-  font-size: 1.8rem;
-  margin-bottom: 10px;
+  font-size: 1.6rem;
+  margin-bottom: 8px;
   text-align: center;
 }
 
 .room-code-badge {
   background: #ff4b2b;
   color: white;
-  padding: 12px 35px;
-  font-size: 3.5rem;
+  padding: 10px 30px;
+  font-size: 3rem;
   font-weight: bold;
-  border-radius: 16px;
-  letter-spacing: 8px;
-  margin: 15px 0;
-  box-shadow: 0 0 35px rgba(255, 75, 43, 0.6);
+  border-radius: 14px;
+  letter-spacing: 6px;
+  margin: 12px 0;
+  box-shadow: 0 0 30px rgba(255, 75, 43, 0.6);
 }
 
 .btn {
   background: linear-gradient(135deg, #00b09b, #96c93d);
   border: none;
   color: white;
-  padding: 14px 30px;
-  font-size: 1.2rem;
+  padding: 12px 25px;
+  font-size: 1.1rem;
   font-weight: bold;
-  border-radius: 14px;
+  border-radius: 12px;
   cursor: pointer;
   box-shadow: 0 6px 20px rgba(0, 176, 155, 0.4);
   transition: transform 0.2s, box-shadow 0.2s;
-  margin: 10px;
+  margin: 8px;
   flex-shrink: 0;
 }
 
@@ -103,88 +103,88 @@ h2 {
 .lobby-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 15px;
-  margin: 20px 0;
-  max-width: 950px;
-  max-height: 50vh;
+  gap: 12px;
+  margin: 15px 0;
+  max-width: 900px;
+  max-height: 48vh;
   overflow-y: auto;
 }
 
 .player-card {
   background: rgba(255, 255, 255, 0.07);
   border: 2px solid rgba(255, 255, 255, 0.15);
-  padding: 16px;
-  border-radius: 14px;
+  padding: 14px;
+  border-radius: 12px;
   text-align: center;
-  min-width: 180px;
+  min-width: 160px;
 }
 
 .player-card h3 {
-  font-size: 1.2rem;
-  margin-bottom: 6px;
+  font-size: 1.1rem;
+  margin-bottom: 4px;
   color: #00f5d4;
 }
 
 .player-card p {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   color: #aaa;
 }
 
 /* Mobile Join & Character Picker */
 #screen-join.active {
-  max-width: 600px;
+  max-width: 550px;
   margin: 0 auto;
-  padding: 16px;
+  padding: 12px;
   overflow-y: auto;
 }
 
 .character-select-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  max-width: 500px;
-  max-height: 38vh;
+  max-width: 480px;
+  max-height: 36vh;
   overflow-y: auto;
   padding: 4px;
-  margin: 10px 0;
+  margin: 8px 0;
 }
 
 .car-option {
   background: rgba(255, 255, 255, 0.05);
   border: 2px solid rgba(255, 255, 255, 0.15);
-  border-radius: 12px;
-  padding: 12px;
+  border-radius: 10px;
+  padding: 10px;
   text-align: center;
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .car-option.selected {
   border-color: #00f5d4 !important;
   background: rgba(0, 245, 212, 0.15) !important;
-  box-shadow: 0 0 20px rgba(0, 245, 212, 0.5) !important;
+  box-shadow: 0 0 15px rgba(0, 245, 212, 0.4) !important;
 }
 
 .car-option h3 {
-  font-size: 1rem;
+  font-size: 0.95rem;
   color: #00f5d4;
 }
 
 .car-option p {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: #aaa;
 }
 
 .stat-bar {
   width: 100%;
-  height: 5px;
+  height: 4px;
   background: #222;
-  border-radius: 3px;
+  border-radius: 2px;
   overflow: hidden;
   margin-top: 2px;
 }
@@ -194,17 +194,19 @@ h2 {
   background: #00f5d4;
 }
 
-/* Locked Full-Screen Landscape Thumb Controller */
+/* iOS Safari Landscape Thumb Controller */
 #screen-controller.active {
   position: fixed !important;
   inset: 0 !important;
   width: 100vw !important;
   height: 100dvh !important;
+  max-height: 100svh !important;
+  padding: 10px 16px !important;
+  box-sizing: border-box !important;
   display: flex !important;
   flex-direction: row !important;
   justify-content: space-between !important;
-  align-items: center !important;
-  padding: 20px !important;
+  align-items: stretch !important;
   overflow: hidden !important;
   touch-action: none !important;
   user-select: none !important;
@@ -216,7 +218,7 @@ h2 {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 16px;
+  gap: 12px;
   flex-shrink: 0;
 }
 
@@ -228,56 +230,89 @@ h2 {
   align-items: flex-end;
 }
 
-.ctrl-btn {
-  width: 110px;
-  height: 110px;
-  min-width: 110px;
-  min-height: 110px;
-  border-radius: 55px;
+#btn-left, #btn-right {
+  width: clamp(72px, 16vw, 120px) !important;
+  height: clamp(72px, 28vh, 120px) !important;
+  border-radius: 50% !important;
   background: rgba(255, 255, 255, 0.15);
   border: 3px solid rgba(255, 255, 255, 0.3);
   color: white;
-  font-size: 1.8rem;
+  font-size: clamp(1.2rem, 3.5vmin, 2rem);
   font-weight: bold;
   display: flex;
   justify-content: center;
   align-items: center;
   cursor: pointer;
   user-select: none;
-  box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.5);
   flex-shrink: 0;
   white-space: nowrap;
   overflow: hidden;
 }
 
-.ctrl-btn:active, .ctrl-btn.pressed {
-  background: rgba(0, 245, 212, 0.4);
-  border-color: #00f5d4;
-  transform: scale(0.95);
+#btn-drift {
+  width: clamp(150px, 34vw, 250px) !important;
+  height: clamp(44px, 15vh, 64px) !important;
+  border-radius: 32px !important;
+  background: #222;
+  border: 2px solid #444;
+  color: white;
+  font-size: clamp(0.85rem, 2vmin, 1.1rem);
+  font-weight: bold;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.4);
 }
 
-.ctrl-gas {
-  width: 120px !important;
-  height: 160px !important;
-  min-width: 120px !important;
-  min-height: 160px !important;
-  border-radius: 30px !important;
+#btn-gas {
+  width: clamp(84px, 18vw, 130px) !important;
+  height: clamp(120px, 48vh, 190px) !important;
+  border-radius: 28px !important;
   background: linear-gradient(180deg, #ff4b2b, #ff416c) !important;
-  font-size: 1.5rem !important;
+  border: 3px solid rgba(255,255,255,0.4);
+  color: white;
+  font-size: clamp(1.2rem, 3.5vmin, 1.8rem);
+  font-weight: bold;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
   flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(255,75,43,0.5);
 }
 
-.ctrl-item {
-  width: 110px !important;
-  height: 110px !important;
-  min-width: 110px !important;
-  min-height: 110px !important;
-  border-radius: 55px !important;
+#btn-item {
+  width: clamp(76px, 15vw, 110px) !important;
+  height: clamp(76px, 26vh, 110px) !important;
+  border-radius: 50% !important;
   background: linear-gradient(135deg, #00b09b, #96c93d) !important;
-  font-size: 0.85rem !important;
-  text-align: center !important;
+  border: 3px solid rgba(255,255,255,0.4);
+  color: white;
+  font-size: clamp(11px, 2.5vmin, 15px) !important;
+  font-weight: bold;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
   flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-align: center;
   padding: 4px;
+  box-shadow: 0 6px 20px rgba(0,176,155,0.4);
+}
+
+.ctrl-btn:active, .ctrl-btn.pressed {
+  background: rgba(0, 245, 212, 0.4) !important;
+  border-color: #00f5d4 !important;
+  transform: scale(0.95);
 }
 
 /* Full-Screen Host TV Display Canvas */
@@ -299,24 +334,15 @@ h2 {
   display: block;
 }
 
-/* Track Themed Controller SVG Background Illustrations */
+/* Track Themed Controller Backgrounds */
 body.track-1 #screen-controller.active {
   background: radial-gradient(circle, #2a1508 0%, #120904 100%) !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Cpath d='M100 300 Q400 50 700 300 Z' fill='%23e07a5f' opacity='0.15'/%3E%3Ccircle cx='400' cy='120' r='60' fill='%23ff4b2b' opacity='0.2'/%3E%3C/svg%3E");
-  background-size: cover;
-  background-position: center;
 }
 
 body.track-2 #screen-controller.active {
   background: radial-gradient(circle, #061826 0%, #020810 100%) !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Ccircle cx='200' cy='300' r='80' fill='%2300b4d8' opacity='0.15'/%3E%3Ccircle cx='600' cy='100' r='100' fill='%237209b7' opacity='0.15'/%3E%3C/svg%3E");
-  background-size: cover;
-  background-position: center;
 }
 
 body.track-3 #screen-controller.active {
   background: radial-gradient(circle, #151226 0%, #08060f 100%) !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Ccircle cx='700' cy='100' r='50' fill='%231e90ff' opacity='0.2'/%3E%3Ccircle cx='200' cy='350' r='90' fill='%23393e46' opacity='0.2'/%3E%3C/svg%3E");
-  background-size: cover;
-  background-position: center;
 }
