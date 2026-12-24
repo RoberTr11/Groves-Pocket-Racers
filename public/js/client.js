@@ -4,7 +4,7 @@ let steerState = 0;
 let gasState = false;
 let driftState = false;
 let autoGasState = false;
-let selectedCar = 'Plumber Bro';
+let selectedCar = 'Dark Father';
 
 window.addEventListener('load', () => {
   const code = sessionStorage.getItem('gp_code');
@@ -15,16 +15,20 @@ window.addEventListener('load', () => {
   if (car) {
     selectedCar = car;
     document.querySelectorAll('.car-option').forEach(el => {
-      if (el.getAttribute('data-car') === car) el.style.borderColor = '#00fff0';
+      if (el.getAttribute('data-car') === car) {
+        el.classList.add('selected');
+      } else {
+        el.classList.remove('selected');
+      }
     });
   }
 });
 
-// Car selection cards
+// Character selection cards
 document.querySelectorAll('.car-option').forEach(el => {
   el.addEventListener('click', () => {
-    document.querySelectorAll('.car-option').forEach(o => o.style.borderColor = 'rgba(255,255,255,0.2)');
-    el.style.borderColor = '#00fff0';
+    document.querySelectorAll('.car-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
     selectedCar = el.getAttribute('data-car');
     sessionStorage.setItem('gp_car', selectedCar);
   });
@@ -40,19 +44,12 @@ document.getElementById('btn-submit-join').addEventListener('click', () => {
   socket.emit('client-join-room', { code, nickname, carModel: selectedCar });
   sessionStorage.setItem('gp_code', code);
   sessionStorage.setItem('gp_nick', nickname);
-});
-
-socket.on('join-success', () => {
   showScreen('screen-lobby-wait');
-});
-
-socket.on('kicked', () => {
-  alert('You have been kicked by the host.');
-  showScreen('screen-join');
 });
 
 socket.on('join-error', (msg) => {
   alert(msg);
+  showScreen('screen-join');
 });
 
 socket.on('start-race-screen', ({ track }) => {
@@ -67,11 +64,10 @@ function showScreen(id) {
 }
 
 function applyTrackTheme(trackId) {
-  const body = document.body;
-  body.className = `track-${trackId}`;
+  document.body.className = `track-${trackId}`;
 }
 
-// Side-by-side landscape thumb controls
+// Landscape touch controller bindings
 const btnLeft = document.getElementById('btn-left');
 const btnRight = document.getElementById('btn-right');
 const btnGas = document.getElementById('btn-gas');
