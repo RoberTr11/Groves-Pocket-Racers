@@ -2,28 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Groves-Pocket-Racers — TV Host Display</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="host-container">
-    <!-- Home / Main Menu -->
-    <div id="screen-main" class="screen active">
-      <h1>Groves-Pocket-Racers</h1>
-      <p style="font-size: 1.3rem; margin-bottom: 30px; color: #aaa;">Jackbox-Style Multiplayer Party Racing</p>
-      <button class="btn" id="btn-host">CREATE GRAND PRIX ROOM</button>
-      <button class="btn" id="btn-join-main" style="background: linear-gradient(135deg, #2193b0, #6dd5ed);">JOIN ROOM ON PHONE</button>
-    </div>
-
-    <!-- Host Lobby Screen -->
-    <div id="screen-host-lobby" class="screen">
+    <!-- Host Lobby Screen (Active by default on host.html load) -->
+    <div id="screen-host-lobby" class="screen active">
       <h2>JOIN ON YOUR PHONE AT</h2>
       <div class="room-code-badge" id="display-room-code">----</div>
-      <p style="font-size: 1.2rem; color: #00fff0;">Scan QR or visit site on mobile & enter code</p>
+      <p style="font-size: 1.2rem; color: #00fff0;">Visit on mobile & enter room code</p>
       
       <div class="lobby-grid" id="host-player-grid">
-        <!-- Dynamically populated player cards -->
+        <!-- Dynamically populated player cards with Kick buttons -->
       </div>
 
       <div style="display: flex; gap: 20px; align-items: center; margin-top: 20px;">

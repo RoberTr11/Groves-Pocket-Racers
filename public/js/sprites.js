@@ -4,87 +4,77 @@ const Sprites = {
     ctx.rotate(angle);
 
     if (isSpinning) {
-      ctx.rotate(Math.random() * Math.PI);
+      ctx.rotate(Math.random() * Math.PI * 2);
     }
 
-    // Shadow
+    // Drop Shadow
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 26, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 32, 18, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Car body specifics based on pop-culture parody
     if (carModel === 'Dark Father') {
-      // Twin-Engine Pod Racer
       ctx.fillStyle = '#222';
-      ctx.fillRect(-22, -18, 44, 8);
-      ctx.fillRect(-22, 10, 44, 8);
-      ctx.fillStyle = color || '#ff3333';
-      ctx.fillRect(-15, -8, 30, 16);
+      ctx.fillRect(-28, -22, 56, 10);
+      ctx.fillRect(-28, 12, 56, 10);
+      ctx.fillStyle = '#ff2222';
+      ctx.fillRect(-18, -10, 36, 20);
     } else if (carModel === 'Doc Clock') {
-      // Gullwing DeLorean
-      ctx.fillStyle = '#silver';
       ctx.fillStyle = '#b0c4de';
-      ctx.fillRect(-20, -12, 40, 24);
+      ctx.fillRect(-26, -14, 52, 28);
       ctx.fillStyle = '#333';
-      ctx.fillRect(-5, -14, 10, 28); // flux capacitor strip
+      ctx.fillRect(-6, -16, 12, 32);
     } else if (carModel === 'Plumber Bro') {
-      // Red Pipe Kart
       ctx.fillStyle = '#e60012';
       ctx.beginPath();
-      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#0066cc';
-      ctx.fillRect(-8, -8, 16, 16);
-    } else if (carModel === 'Cap\'n Sparrowhawk') {
-      // Wheeled Pirate Galleon
-      ctx.fillStyle = '#8b4513';
-      ctx.fillRect(-24, -14, 48, 28);
-      ctx.fillStyle = '#f5deb3';
       ctx.fillRect(-10, -10, 20, 20);
+    } else if (carModel === 'Cap\'n Sparrowhawk') {
+      ctx.fillStyle = '#8b4513';
+      ctx.fillRect(-30, -16, 60, 32);
+      ctx.fillStyle = '#f5deb3';
+      ctx.fillRect(-12, -12, 24, 24);
     } else if (carModel === 'The Bat-Knight') {
-      // Jet Tumbler
       ctx.fillStyle = '#1a1a1a';
       ctx.beginPath();
-      ctx.moveTo(-25, -15);
-      ctx.lineTo(25, -20);
-      ctx.lineTo(25, 20);
-      ctx.lineTo(-25, 15);
+      ctx.moveTo(-30, -18);
+      ctx.lineTo(30, -24);
+      ctx.lineTo(30, 24);
+      ctx.lineTo(-30, 18);
       ctx.closePath();
       ctx.fill();
     } else if (carModel === 'Martian Marvin') {
-      // Retro UFO Saucer
       ctx.fillStyle = '#32cd32';
       ctx.beginPath();
-      ctx.ellipse(0, 0, 24, 24, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 28, 28, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(135, 206, 250, 0.7)';
+      ctx.fillStyle = 'rgba(135, 206, 250, 0.75)';
       ctx.beginPath();
-      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
       ctx.fill();
     } else if (carModel === 'Mad Maxine') {
-      // Spiked V8 Interceptor
       ctx.fillStyle = '#333';
-      ctx.fillRect(-22, -14, 44, 28);
+      ctx.fillRect(-28, -16, 56, 32);
       ctx.fillStyle = '#ff8c00';
-      ctx.fillRect(-10, -6, 20, 12);
-      // blower scoop
+      ctx.fillRect(-12, -8, 24, 16);
       ctx.fillStyle = '#888';
-      ctx.fillRect(2, -4, 8, 8);
+      ctx.fillRect(2, -6, 10, 12);
     } else {
-      // Ash Ketchup (Lightning Poké-Buggy)
+      // Ash Ketchup
       ctx.fillStyle = '#ffcc00';
-      ctx.fillRect(-18, -12, 36, 24);
+      ctx.fillRect(-22, -14, 44, 28);
       ctx.fillStyle = '#ff0000';
-      ctx.fillRect(-18, -12, 18, 24);
+      ctx.fillRect(-22, -14, 22, 28);
     }
 
     // Wheels
     ctx.fillStyle = '#111';
-    ctx.fillRect(-14, -18, 10, 6);
-    ctx.fillRect(4, -18, 10, 6);
-    ctx.fillRect(-14, 12, 10, 6);
-    ctx.fillRect(4, 12, 10, 6);
+    ctx.fillRect(-16, -22, 12, 8);
+    ctx.fillRect(6, -22, 12, 8);
+    ctx.fillRect(-16, 14, 12, 8);
+    ctx.fillRect(6, 14, 12, 8);
 
     ctx.restore();
   },
@@ -93,23 +83,23 @@ const Sprites = {
     ctx.save();
     ctx.translate(x, y);
     if (type === 'oil') {
-      ctx.fillStyle = 'rgba(20, 20, 20, 0.85)';
+      ctx.fillStyle = 'rgba(15, 15, 15, 0.9)';
       ctx.beginPath();
-      ctx.ellipse(0, 0, 25, 15, Math.sin(Date.now()*0.01), 0, Math.PI*2);
+      ctx.ellipse(0, 0, 30, 18, 0, 0, Math.PI * 2);
       ctx.fill();
     } else if (type === 'marble') {
       ctx.fillStyle = '#00ffff';
       ctx.beginPath();
-      ctx.arc(0, 0, 10, 0, Math.PI*2);
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
       ctx.fill();
     } else if (type === 'box') {
       ctx.fillStyle = '#ffd700';
-      ctx.fillRect(-15, -15, 30, 30);
+      ctx.fillRect(-18, -18, 36, 36);
       ctx.strokeStyle = '#ff4500';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(-15, -15, 30, 30);
+      ctx.lineWidth = 4;
+      ctx.strokeRect(-18, -18, 36, 36);
       ctx.fillStyle = '#fff';
-      ctx.font = 'bold 18px sans-serif';
+      ctx.font = 'bold 20px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('?', 0, 0);

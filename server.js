@@ -12,7 +12,6 @@ const io = new Server(server, {
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Game Rooms Store
 const rooms = {};
 
 const TRACKS = [
@@ -22,17 +21,30 @@ const TRACKS = [
 ];
 
 const CAR_STATS = {
-  'Dark Father': { topSpeed: 7.2, accel: 0.18, handling: 0.07, driftDecay: 0.94 },
-  'Doc Clock': { topSpeed: 6.8, accel: 0.20, handling: 0.08, driftDecay: 0.95 },
-  'Plumber Bro': { topSpeed: 6.5, accel: 0.22, handling: 0.09, driftDecay: 0.96 },
-  'Cap\'n Sparrowhawk': { topSpeed: 7.0, accel: 0.16, handling: 0.06, driftDecay: 0.93 },
-  'The Bat-Knight': { topSpeed: 7.5, accel: 0.17, handling: 0.07, driftDecay: 0.95 },
-  'Martian Marvin': { topSpeed: 6.6, accel: 0.21, handling: 0.09, driftDecay: 0.96 },
-  'Mad Maxine': { topSpeed: 7.4, accel: 0.19, handling: 0.06, driftDecay: 0.94 },
-  'Ash Ketchup': { topSpeed: 6.7, accel: 0.23, handling: 0.09, driftDecay: 0.96 }
+  'Dark Father': { topSpeed: 8.5, accel: 0.18, handling: 0.08, driftDecay: 0.94 },
+  'Doc Clock': { topSpeed: 8.0, accel: 0.20, handling: 0.09, driftDecay: 0.95 },
+  'Plumber Bro': { topSpeed: 7.8, accel: 0.22, handling: 0.10, driftDecay: 0.96 },
+  'Cap\'n Sparrowhawk': { topSpeed: 8.2, accel: 0.16, handling: 0.07, driftDecay: 0.93 },
+  'The Bat-Knight': { topSpeed: 9.0, accel: 0.17, handling: 0.08, driftDecay: 0.95 },
+  'Martian Marvin': { topSpeed: 7.9, accel: 0.21, handling: 0.10, driftDecay: 0.96 },
+  'Mad Maxine': { topSpeed: 8.8, accel: 0.19, handling: 0.07, driftDecay: 0.94 },
+  'Ash Ketchup': { topSpeed: 8.0, accel: 0.23, handling: 0.10, driftDecay: 0.96 }
 };
 
 const AI_NAMES = ['Bot Stig', 'Turbo Tim', 'Nitro Ned', 'Speedy Sam', 'Flash Fran', 'Zoom Zoe', 'Racer Ray', 'Drift Dan'];
+
+// Full track spline check-points in 4000x3400 coordinate space
+const CHECKPOINTS = [
+  { x: 600, y: 1700, r: 350 },
+  { x: 1200, y: 800, r: 350 },
+  { x: 2400, y: 600, r: 400 },
+  { x: 3400, y: 1200, r: 400 },
+  { x: 3400, y: 2400, r: 400 },
+  { x: 2400, y: 2800, r: 400 },
+  { x: 1200, y: 2600, r: 400 }
+];
+
+const ITEM_TYPES = ['Oil Slick', 'Marbles', 'Spring Boot', 'Boxing Glove'];
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -49,38 +61,34 @@ io.on('connection', (socket) => {
     rooms[code] = {
       code,
       hostId: socket.id,
-      state: 'lobby', // lobby, racing, podium, cup-podium
+      state: 'lobby',
       players: {},
       aiFill: true,
       currentTrackIdx: 0,
-      cupScores: {}, // socketId -> total GP points
+      cupScores: {},
       raceResults: [],
-      items: [], // active items on track
-      hazards: [], // active hazards
+      items: [],
       itemBoxes: [],
-      projectiles: []
+      projectiles: [],
+      hazards: []
     };
     socket.join(code);
     socket.emit('room-created', { code });
   });
 
   socket.on('client-join-room', ({ code, nickname, carModel }) => {
-    const room = rooms[code.toUpperCase()];
+    const room = rooms[code ? code.toUpperCase() : ''];
     if (!room) {
       return socket.emit('join-error', 'Room not found!');
     }
-    if (room.state !== 'lobby') {
-      return socket.emit('join-error', 'Race already in progress!');
-    }
-
     socket.join(room.code);
     room.players[socket.id] = {
       id: socket.id,
-      nickname: nickname.substring(0, 12) || 'Racer',
+      nickname: (nickname || 'Racer').substring(0, 12),
       carModel: CAR_STATS[carModel] ? carModel : 'Plumber Bro',
       isAi: false,
-      x: 200,
-      y: 200,
+      x: 600 + Math.random() * 100,
+      y: 1700 + Math.random() * 100,
       vx: 0,
       vy: 0,
       angle: 0,
@@ -92,19 +100,31 @@ io.on('connection', (socket) => {
       driftBoost: 0,
       autoGas: false,
       item: null,
-      lap: 0,
+      lap: 1,
       checkpoint: 0,
       distance: 0,
       finishTime: null,
-      spinTimer: 0,
-      points: 0
+      spinTimer: 0
     };
-
     socket.roomCode = room.code;
+    
+    socket.emit('join-success');
     io.to(room.code).emit('update-lobby', {
       players: Object.values(room.players),
       aiFill: room.aiFill
     });
+  });
+
+  socket.on('kick-player', ({ playerId }) => {
+    const room = rooms[socket.roomCode] || Object.values(rooms).find(r => r.hostId === socket.id);
+    if (room && room.players[playerId]) {
+      delete room.players[playerId];
+      io.to(playerId).emit('kicked');
+      io.to(room.code).emit('update-lobby', {
+        players: Object.values(room.players),
+        aiFill: room.aiFill
+      });
+    }
   });
 
   socket.on('toggle-ai', ({ code, aiFill }) => {
@@ -136,12 +156,11 @@ io.on('connection', (socket) => {
         startRace(room);
       } else {
         room.state = 'cup-podium';
-        // Calculate final standings
         const sorted = Object.entries(room.cupScores).sort((a, b) => b[1] - a[1]);
         io.to(room.code).emit('cup-podium-screen', {
           standings: sorted.map(([id, pts]) => ({
-            name: room.players[id].nickname,
-            car: room.players[id].carModel,
+            name: room.players[id]?.nickname || 'Racer',
+            car: room.players[id]?.carModel || 'Plumber Bro',
             points: pts
           }))
         });
@@ -149,12 +168,11 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Player controls
   socket.on('player-input', (data) => {
     const room = rooms[socket.roomCode];
     if (!room || !room.players[socket.id]) return;
     const p = room.players[socket.id];
-    p.steer = data.steer || 0; // -1, 0, 1
+    p.steer = data.steer || 0;
     p.gas = !!data.gas;
     p.drift = !!data.drift;
     p.autoGas = !!data.autoGas;
@@ -177,7 +195,6 @@ io.on('connection', (socket) => {
       if (room.players[socket.id]) {
         delete room.players[socket.id];
         if (socket.id === room.hostId) {
-          // close room or assign new host
           delete rooms[code];
           io.to(code).emit('room-closed');
         } else {
@@ -196,18 +213,15 @@ function startRace(room) {
   room.raceResults = [];
   room.items = [];
   room.projectiles = [];
-  
-  // Fill AI bots if enabled up to 8
-  const humanCount = Object.values(room.players.filter(p => !p.isAi)).length; // wait, filter objects
-  const humanKeys = Object.keys(room.players).filter(id => !room.players[id].isAi);
-  
+
   // Remove existing AI
   Object.keys(room.players).forEach(id => {
     if (room.players[id].isAi) delete room.players[id];
   });
 
+  const humanKeys = Object.keys(room.players);
   if (room.aiFill) {
-    let aiNeeded = Math.max(0, 6 - humanKeys.length);
+    const aiNeeded = Math.max(0, 8 - humanKeys.length);
     for (let i = 0; i < aiNeeded; i++) {
       const aiId = 'ai_' + Math.random().toString(36).substr(2, 6);
       const carKeys = Object.keys(CAR_STATS);
@@ -217,8 +231,8 @@ function startRace(room) {
         nickname: AI_NAMES[i % AI_NAMES.length],
         carModel: randomCar,
         isAi: true,
-        x: 200,
-        y: 200,
+        x: 600,
+        y: 1700 + i * 50,
         vx: 0,
         vy: 0,
         angle: 0,
@@ -230,30 +244,21 @@ function startRace(room) {
         driftBoost: 0,
         autoGas: true,
         item: null,
-        lap: 0,
+        lap: 1,
         checkpoint: 0,
         distance: 0,
         finishTime: null,
-        spinTimer: 0,
-        points: 0
+        spinTimer: 0
       };
     }
   }
 
-  // Spawn positions on starting grid
-  const startSpots = [
-    {x: 200, y: 300}, {x: 240, y: 300},
-    {x: 200, y: 340}, {x: 240, y: 340},
-    {x: 200, y: 380}, {x: 240, y: 380},
-    {x: 200, y: 420}, {x: 240, y: 420}
-  ];
-
+  // Grid start positions
   let idx = 0;
   for (const id in room.players) {
     const p = room.players[id];
-    const spot = startSpots[idx % startSpots.length];
-    p.x = spot.x;
-    p.y = spot.y;
+    p.x = 500 + (idx % 2) * 80;
+    p.y = 1500 + Math.floor(idx / 2) * 70;
     p.vx = 0;
     p.vy = 0;
     p.angle = 0;
@@ -267,13 +272,12 @@ function startRace(room) {
     idx++;
   }
 
-  // Spawn item boxes
   room.itemBoxes = [
-    {x: 800, y: 500, active: true, respawn: 0},
-    {x: 1500, y: 1200, active: true, respawn: 0},
-    {x: 2400, y: 800, active: true, respawn: 0},
-    {x: 3200, y: 2200, active: true, respawn: 0},
-    {x: 1800, y: 2800, active: true, respawn: 0}
+    {x: 1200, y: 800, active: true, respawn: 0},
+    {x: 2400, y: 600, active: true, respawn: 0},
+    {x: 3400, y: 1800, active: true, respawn: 0},
+    {x: 2400, y: 2800, active: true, respawn: 0},
+    {x: 1200, y: 2600, active: true, respawn: 0}
   ];
 
   io.to(room.code).emit('start-race-screen', {
@@ -282,154 +286,118 @@ function startRace(room) {
   });
 }
 
-// Physics Loop (30 FPS)
-const CHECKPOINTS = [
-  {x: 200, y: 300, r: 250},
-  {x: 1200, y: 400, r: 300},
-  {x: 2500, y: 600, r: 350},
-  {x: 3500, y: 1800, r: 350},
-  {x: 2200, y: 3000, r: 350},
-  {x: 800, y: 2200, r: 300}
-];
-
-const ITEM_TYPES = ['Oil Slick', 'Marbles', 'Spring Boot', 'Boxing Glove'];
-
 function useItem(room, player) {
   const type = player.item;
   if (type === 'Oil Slick') {
-    room.items.push({ type: 'oil', x: player.x - Math.cos(player.angle)*40, y: player.y - Math.sin(player.angle)*40, r: 30 });
+    room.items.push({ type: 'oil', x: player.x - Math.cos(player.angle)*50, y: player.y - Math.sin(player.angle)*50, r: 35 });
   } else if (type === 'Marbles') {
     for(let i=0; i<3; i++) {
-      room.items.push({ type: 'marble', x: player.x + (Math.random()-0.5)*50, y: player.y + (Math.random()-0.5)*50, r: 15 });
+      room.items.push({ type: 'marble', x: player.x + (Math.random()-0.5)*80, y: player.y + (Math.random()-0.5)*80, r: 18 });
     }
   } else if (type === 'Spring Boot') {
-    // Shove nearest car
     for(const id in room.players) {
       if(id === player.id) continue;
       const other = room.players[id];
-      const dist = Math.hypot(other.x - player.x, other.y - player.y);
-      if(dist < 100) {
-        other.vx += Math.cos(player.angle) * 15;
-        other.vy += Math.sin(player.angle) * 15;
-        other.spinTimer = 30;
+      if(Math.hypot(other.x - player.x, other.y - player.y) < 120) {
+        other.vx += Math.cos(player.angle) * 18;
+        other.vy += Math.sin(player.angle) * 18;
+        other.spinTimer = 40;
       }
     }
   } else if (type === 'Boxing Glove') {
     room.projectiles.push({
       x: player.x,
       y: player.y,
-      vx: Math.cos(player.angle) * 16,
-      vy: Math.sin(player.angle) * 16,
+      vx: Math.cos(player.angle) * 20,
+      vy: Math.sin(player.angle) * 20,
       ownerId: player.id,
-      r: 15,
+      r: 16,
       life: 60
     });
   }
 }
 
+// 30 FPS Physics & Hazard Engine
 setInterval(() => {
+  const time = Date.now() * 0.003;
+
   for (const code in rooms) {
     const room = rooms[code];
     if (room.state !== 'racing') continue;
 
-    // Update AI behavior
+    // AI steering
     for (const id in room.players) {
       const p = room.players[id];
       if (p.isAi && p.spinTimer <= 0) {
-        // AI targets next checkpoint
         const cp = CHECKPOINTS[p.checkpoint % CHECKPOINTS.length];
         const targetAngle = Math.atan2(cp.y - p.y, cp.x - p.x);
         let diff = targetAngle - p.angle;
         while (diff < -Math.PI) diff += Math.PI * 2;
         while (diff > Math.PI) diff -= Math.PI * 2;
-        p.steer = diff > 0.1 ? 1 : (diff < -0.1 ? -1 : 0);
+        p.steer = diff > 0.08 ? 1 : (diff < -0.08 ? -1 : 0);
         p.gas = true;
       }
     }
 
-    // Physics update per player
+    // Physics per player
     for (const id in room.players) {
       const p = room.players[id];
       const stats = CAR_STATS[p.carModel] || CAR_STATS['Plumber Bro'];
 
       if (p.spinTimer > 0) {
         p.spinTimer--;
-        p.angle += 0.4;
-        p.speed *= 0.9;
+        p.angle += 0.45;
+        p.speed *= 0.88;
         p.x += p.vx;
         p.y += p.vy;
         continue;
       }
 
-      // Steering
       if (p.steer !== 0) {
-        p.angle += p.steer * stats.handling * (p.speed / stats.topSpeed + 0.5);
+        p.angle += p.steer * stats.handling * (Math.abs(p.speed) / stats.topSpeed + 0.4);
       }
 
-      // Gas & Speed
-      let targetSpeed = 0;
-      if (p.gas || p.autoGas) {
-        targetSpeed = stats.topSpeed;
-      }
+      let targetSpeed = (p.gas || p.autoGas) ? stats.topSpeed : 0;
 
-      // Terrain modifiers based on track
-      let grip = stats.driftDecay;
-      if (room.currentTrackIdx === 0) {
-        // Outback dirt: reduced top speed
-        targetSpeed *= 0.85;
-      } else if (room.currentTrackIdx === 1) {
-        // Deep Sea: slippery
-        grip = 0.98;
-      } else if (room.currentTrackIdx === 2) {
-        // Moon: floaty / boost strips
-        targetSpeed *= 1.1;
-      }
+      // Track surfaces
+      if (room.currentTrackIdx === 0) targetSpeed *= 0.9;
+      else if (room.currentTrackIdx === 1) targetSpeed *= 0.95;
+      else if (room.currentTrackIdx === 2) targetSpeed *= 1.15; // Moon boost
 
       if (p.drift) {
         p.driftCharge = Math.min(60, p.driftCharge + 1);
       } else if (p.driftCharge > 0) {
-        // Release drift spark boost
-        if (p.driftCharge > 40) p.driftBoost = 30;
-        else if (p.driftCharge > 20) p.driftBoost = 15;
+        if (p.driftCharge > 35) p.driftBoost = 25;
         p.driftCharge = 0;
       }
 
       if (p.driftBoost > 0) {
         p.driftBoost--;
-        targetSpeed *= 1.4;
+        targetSpeed *= 1.45;
       }
 
       p.speed += (targetSpeed - p.speed) * stats.accel;
-
-      // Velocity vector
       p.vx = Math.cos(p.angle) * p.speed;
       p.vy = Math.sin(p.angle) * p.speed;
 
       p.x += p.vx;
       p.y += p.vy;
 
-      // Checkpoint & Laps
+      // Checkpoints & Smooth Distance
       const cp = CHECKPOINTS[p.checkpoint % CHECKPOINTS.length];
       const distToCp = Math.hypot(cp.x - p.x, cp.y - p.y);
       if (distToCp < cp.r) {
         p.checkpoint++;
-        p.distance += 1000;
         if (p.checkpoint % CHECKPOINTS.length === 0) {
           p.lap++;
           if (p.lap > TRACKS[room.currentTrackIdx].laps && !p.finishTime) {
             p.finishTime = Date.now();
             room.raceResults.push(p);
-            
-            // Assign Grand Prix points
             const rank = room.raceResults.length;
             const ptsTable = [15, 12, 10, 8, 6, 5, 4, 3, 2, 1];
-            const pts = ptsTable[rank - 1] || 1;
-            room.cupScores[p.id] = (room.cupScores[p.id] || 0) + pts;
+            room.cupScores[p.id] = (room.cupScores[p.id] || 0) + (ptsTable[rank - 1] || 1);
 
-            // Check if all players finished
-            const activePlayers = Object.values(room.players);
-            const finishedCount = activePlayer => activePlayer.finishTime !== null;
-            if (activePlayers.every(finishedCount)) {
+            if (Object.values(room.players).every(pl => pl.finishTime !== null)) {
               room.state = 'podium';
               io.to(room.code).emit('race-podium', {
                 results: room.raceResults.map(r => ({ name: r.nickname, car: r.carModel, time: r.finishTime })),
@@ -442,11 +410,14 @@ setInterval(() => {
         }
       }
 
-      // Item boxes collision
+      // Continuous distance calculation for smooth leaderboard ranking
+      p.distance = (p.lap * CHECKPOINTS.length + p.checkpoint) * 1000 - distToCp;
+
+      // Item box collection
       room.itemBoxes.forEach(box => {
-        if (box.active && Math.hypot(box.x - p.x, box.y - p.y) < 40) {
+        if (box.active && Math.hypot(box.x - p.x, box.y - p.y) < 50) {
           box.active = false;
-          box.respawn = 150;
+          box.respawn = 120;
           if (!p.item && !p.isAi) {
             p.item = ITEM_TYPES[Math.floor(Math.random() * ITEM_TYPES.length)];
             io.to(p.id).emit('item-update', { item: p.item });
@@ -454,13 +425,13 @@ setInterval(() => {
         }
       });
 
-      // Item drops collision
-      room.items.forEach((item, index) => {
+      // Item drops collection / collision
+      room.items.forEach((item, idx) => {
         if (Math.hypot(item.x - p.x, item.y - p.y) < item.r + 20) {
-          p.spinTimer = 45;
-          p.vx *= -0.5;
-          p.vy *= -0.5;
-          room.items.splice(index, 1);
+          p.spinTimer = 50;
+          p.vx *= -0.4;
+          p.vy *= -0.4;
+          room.items.splice(idx, 1);
         }
       });
     }
@@ -473,40 +444,67 @@ setInterval(() => {
       }
     });
 
-    // Update projectiles
-    room.projectiles.forEach((proj, index) => {
+    // Projectiles update
+    room.projectiles.forEach((proj, idx) => {
       proj.x += proj.vx;
       proj.y += proj.vy;
       proj.life--;
-      
-      // Check collision with players
+
       for (const id in room.players) {
         const p = room.players[id];
-        if (p.id !== proj.ownerId && Math.hypot(p.x - proj.x, p.y - proj.y) < 30) {
+        if (p.id !== proj.ownerId && Math.hypot(p.x - proj.x, p.y - proj.y) < 35) {
           p.spinTimer = 50;
-          p.vx += proj.vx * 0.8;
-          p.vy += proj.vy * 0.8;
-          room.projectiles.splice(index, 1);
+          p.vx += proj.vx * 0.7;
+          p.vy += proj.vy * 0.7;
+          room.projectiles.splice(idx, 1);
           break;
         }
       }
 
-      if (proj.life <= 0 && room.projectiles[index]) {
-        room.projectiles.splice(index, 1);
+      if (proj.life <= 0 && room.projectiles[idx]) {
+        room.projectiles.splice(idx, 1);
       }
     });
 
-    // Broadcast Game State to Host & Clients
+    // Track Hazards collision
+    for (const id in room.players) {
+      const p = room.players[id];
+      if (room.currentTrackIdx === 0) {
+        // Kangaroo hazard
+        const kx = 2200 + Math.sin(time * 2) * 400;
+        const ky = 1500;
+        if (Math.hypot(kx - p.x, ky - p.y) < 45) {
+          p.spinTimer = 60;
+        }
+      } else if (room.currentTrackIdx === 1) {
+        // Crab hazard
+        const cx = 2000 + Math.cos(time * 3) * 500;
+        const cy = 1800;
+        if (Math.hypot(cx - p.x, cy - p.y) < 45) {
+          p.spinTimer = 60;
+        }
+      } else if (room.currentTrackIdx === 2) {
+        // Alien Laser hazard
+        const lx = 2500;
+        const ly = 1600 + Math.sin(time * 4) * 300;
+        if (Math.hypot(lx - p.x, ly - p.y) < 40) {
+          p.spinTimer = 60;
+        }
+      }
+    }
+
     io.to(room.code).emit('game-tick', {
       players: Object.values(room.players),
       items: room.items,
       itemBoxes: room.itemBoxes,
-      projectiles: room.projectiles
+      projectiles: room.projectiles,
+      trackIdx: room.currentTrackIdx,
+      time
     });
   }
 }, 1000 / 30);
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`Groves-Pocket-Racers server running on port ${PORT}`);
+  console.log(`Groves-Pocket-Racers running on port ${PORT}`);
 });

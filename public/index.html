@@ -8,30 +8,51 @@
 </head>
 <body>
   <div id="client-container">
-    <!-- Join Room Screen -->
-    <div id="screen-join" class="screen active" style="padding: 30px; text-align: center;">
+    <!-- Join & Character Select Screen -->
+    <div id="screen-join" class="screen active" style="padding: 20px; text-align: center; overflow-y: auto;">
       <h1>Pocket Racer</h1>
-      <input type="text" id="input-room-code" placeholder="ROOM CODE" maxlength="4" style="font-size: 2rem; padding: 10px; width: 220px; text-align: center; text-transform: uppercase; background: #222; color: #fff; border: 2px solid #555; border-radius: 10px; margin-bottom: 20px;"><br>
-      <input type="text" id="input-nickname" placeholder="YOUR NICKNAME" maxlength="12" style="font-size: 1.5rem; padding: 10px; width: 220px; text-align: center; background: #222; color: #fff; border: 2px solid #555; border-radius: 10px; margin-bottom: 30px;"><br>
-      <button class="btn" id="btn-submit-join">JOIN GAME</button>
+      <div style="display: flex; justify-content: center; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;">
+        <input type="text" id="input-room-code" placeholder="ROOM CODE" maxlength="4" style="font-size: 1.5rem; padding: 10px; width: 160px; text-align: center; text-transform: uppercase; background: #222; color: #fff; border: 2px solid #555; border-radius: 10px;">
+        <input type="text" id="input-nickname" placeholder="NICKNAME" maxlength="12" style="font-size: 1.5rem; padding: 10px; width: 180px; text-align: center; background: #222; color: #fff; border: 2px solid #555; border-radius: 10px;">
+      </div>
+
+      <h3 style="margin-bottom: 15px; color: #00fff0;">Choose Your Parody Driver & Vehicle</h3>
+      <div class="character-select-grid">
+        <div class="car-option" data-car="Dark Father"><h3>Dark Father</h3><p>Twin Pod Racer</p></div>
+        <div class="car-option" data-car="Doc Clock"><h3>Doc Clock</h3><p>Time DeLorean</p></div>
+        <div class="car-option" data-car="Plumber Bro" style="border: 3px solid #00fff0;"><h3>Plumber Bro</h3><p>Red Pipe Kart</p></div>
+        <div class="car-option" data-car="Cap'n Sparrowhawk"><h3>Cap'n Sparrow</h3><p>Pirate Galleon</p></div>
+        <div class="car-option" data-car="The Bat-Knight"><h3>Bat-Knight</h3><p>Jet Tumbler</p></div>
+        <div class="car-option" data-car="Martian Marvin"><h3>Martian Marvin</h3><p>Retro UFO</p></div>
+        <div class="car-option" data-car="Mad Maxine"><h3>Mad Maxine</h3><p>V8 Interceptor</p></div>
+        <div class="car-option" data-car="Ash Ketchup"><h3>Ash Ketchup</h3><p>Poké-Buggy</p></div>
+      </div>
+
+      <button class="btn" id="btn-submit-join" style="margin-top: 20px; width: 280px;">JOIN LOBBY</button>
     </div>
 
-    <!-- Mobile Touch Controller Screen -->
+    <!-- Lobby Waiting Screen -->
+    <div id="screen-lobby-wait" class="screen" style="text-align: center; padding: 30px;">
+      <h2>Joined Successfully!</h2>
+      <p style="font-size: 1.4rem; color: #aaa; margin-top: 20px;">Waiting for host to start the race...</p>
+    </div>
+
+    <!-- Mobile Touch Controller Screen (Landscape Side-by-Side Thumb Layout) -->
     <div id="screen-controller" class="screen controller-wrapper">
-      <!-- Left Side: Steering & Drift -->
+      <!-- Left Thumb: Steering Controls -->
       <div class="ctrl-side">
         <div style="display: flex; gap: 20px;">
           <div class="ctrl-btn" id="btn-left">◀</div>
           <div class="ctrl-btn" id="btn-right">▶</div>
         </div>
-        <div class="ctrl-btn" id="btn-drift" style="width: 260px; height: 70px; border-radius: 35px; background: #333; font-size: 1.2rem;">DRIFT / BOOST</div>
+        <div class="ctrl-btn" id="btn-drift" style="width: 240px; height: 60px; border-radius: 30px; background: #333; font-size: 1.1rem;">DRIFT / BOOST</div>
       </div>
 
-      <!-- Right Side: Gas, Auto-Gas & Items -->
+      <!-- Right Thumb: Gas Pedal & Items -->
       <div class="ctrl-side">
-        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: -10px;">
-          <label style="font-size: 0.9rem; color: #aaa;">Auto-Gas:</label>
-          <input type="checkbox" id="autogas-toggle" style="width: 24px; height: 24px; cursor: pointer;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: -5px;">
+          <label style="font-size: 0.85rem; color: #aaa;">Auto-Gas:</label>
+          <input type="checkbox" id="autogas-toggle" style="width: 22px; height: 22px; cursor: pointer;">
         </div>
         <div style="display: flex; gap: 20px; align-items: center;">
           <div class="ctrl-btn ctrl-item" id="btn-item">USE ITEM</div>
