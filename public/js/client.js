@@ -67,7 +67,7 @@ function applyTrackTheme(trackId) {
   document.body.className = `track-${trackId}`;
 }
 
-// Landscape touch controller bindings
+// Landscape thumb controller bindings
 const btnLeft = document.getElementById('btn-left');
 const btnRight = document.getElementById('btn-right');
 const btnGas = document.getElementById('btn-gas');
