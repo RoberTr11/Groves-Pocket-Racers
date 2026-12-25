@@ -58,20 +58,21 @@ function showScreen(screenId) {
 
 // Full 1920x1080 Widescreen Host Canvas Renderer
 let hostCanvas, hostCtx, gameActive = false, trackIndex = 0;
-let latestPlayers = [], latestItems = [], latestItemBoxes = [], latestProjectiles = [], latestTime = 0;
+let latestPlayers = [], latestItems = [], latestItemBoxes = [], latestProjectiles = [], latestTime = 0, latestHazardPos = {x: 0, y: 0};
 
 socket.on('start-race-screen', ({ track }) => {
   showScreen('screen-host-race');
   initHostCanvas(track.id - 1);
 });
 
-socket.on('game-tick', ({ players, items, itemBoxes, projectiles, trackIdx, time }) => {
+socket.on('game-tick', ({ players, items, itemBoxes, projectiles, trackIdx, time, hazardPos }) => {
   latestPlayers = players;
   latestItems = items;
   latestItemBoxes = itemBoxes;
   latestProjectiles = projectiles;
   trackIndex = trackIdx;
   latestTime = time;
+  if (hazardPos) latestHazardPos = hazardPos;
 });
 
 function initHostCanvas(tIdx) {
@@ -90,7 +91,7 @@ function hostLoop() {
   hostCtx.clearRect(0, 0, hostCanvas.width, hostCanvas.height);
 
   Tracks.drawTrackBackground(hostCtx, trackIndex, 1920, 1080);
-  Tracks.drawHazards(hostCtx, trackIndex, latestTime);
+  Tracks.drawHazards(hostCtx, trackIndex, latestHazardPos);
 
   latestItemBoxes.forEach(box => {
     if (box.active) Sprites.drawItem(hostCtx, 'box', box.x, box.y);
@@ -114,7 +115,7 @@ function hostLoop() {
   latestPlayers.forEach(p => {
     hostCtx.save();
     hostCtx.translate(p.x, p.y);
-    Sprites.drawCar(hostCtx, p.carModel, '#ff3333', p.angle, p.speed, p.spinTimer > 0, p.driftCharge);
+    Sprites.drawCar(hostCtx, p.carModel, '#ff3333', p.angle, p.speed, p.spinTimer > 0, p.driftCharge, p.invulnTimer);
 
     // Floating Player Name above car
     hostCtx.fillStyle = '#ffffff';

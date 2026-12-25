@@ -1,6 +1,9 @@
 const Sprites = {
-  drawCar(ctx, carModel, color, angle, speed, isSpinning, driftCharge) {
+  drawCar(ctx, carModel, color, angle, speed, isSpinning, driftCharge, invulnTimer) {
     ctx.save();
+    if (invulnTimer > 0 && Math.floor(invulnTimer / 4) % 2 === 0) {
+      ctx.globalAlpha = 0.4;
+    }
     ctx.rotate(angle);
 
     if (isSpinning) {
@@ -115,7 +118,6 @@ const Sprites = {
         ctx.stroke();
       }
     } else if (type === 'boot') {
-      // Large, unmistakable brown/gold kicking boot with motion lines
       ctx.fillStyle = '#8b4513';
       ctx.beginPath();
       ctx.moveTo(-16, -10);
@@ -125,8 +127,7 @@ const Sprites = {
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = '#d4af37';
-      ctx.fillRect(-10, 4, 28, 8); // boot sole / toe
-      // Motion lines
+      ctx.fillRect(-10, 4, 28, 8);
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 2;
       ctx.beginPath();

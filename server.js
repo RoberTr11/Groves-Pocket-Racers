@@ -104,6 +104,7 @@ io.on('connection', (socket) => {
       distance: 0,
       finishTime: null,
       spinTimer: 0,
+      invulnTimer: 0,
       wobbleTimer: 0,
       aiWaypointIdx: 1
     };
@@ -249,6 +250,7 @@ function startRace(room) {
         distance: 0,
         finishTime: null,
         spinTimer: 0,
+        invulnTimer: 0,
         wobbleTimer: 0,
         aiWaypointIdx: 1
       };
@@ -277,6 +279,7 @@ function startRace(room) {
     p.distance = 0;
     p.finishTime = null;
     p.spinTimer = 0;
+    p.invulnTimer = 0;
     p.wobbleTimer = 0;
     p.aiWaypointIdx = 1;
     p.item = null;
@@ -299,7 +302,7 @@ function startRace(room) {
 
 function useItem(room, player) {
   const type = player.item;
-  const expireTime = Date.now() + 15000; // 15 seconds automatic decay for hazards
+  const expireTime = Date.now() + 15000;
 
   if (type === 'Oil Slick') {
     room.items.push({
@@ -324,15 +327,16 @@ function useItem(room, player) {
       });
     }
   } else if (type === 'Spring Boot') {
+    // Balanced boot range: speed 19, life 16 frames (~0.5s)
     room.projectiles.push({
       type: 'boot',
       x: player.x,
       y: player.y,
-      vx: Math.cos(player.angle) * 24,
-      vy: Math.sin(player.angle) * 24,
+      vx: Math.cos(player.angle) * 19,
+      vy: Math.sin(player.angle) * 19,
       ownerId: player.id,
-      r: 75,
-      life: 25
+      r: 65,
+      life: 16
     });
   } else if (type === 'Boxing Glove') {
     room.projectiles.push({
@@ -385,6 +389,30 @@ function getSegmentProjection(x, y, x1, y1, x2, y2) {
   return { dst: Math.hypot(x - xx, y - yy), x: xx, y: yy };
 }
 
+// Compute slower multi-point patrol loop position for hazards (~40% speed)
+function getHazardPosition(trackIdx, time) {
+  const pts = Tracks.TRACK_WAYPOINTS;
+  if (trackIdx === 0) {
+    // Kangaroo figure-8 patrol along smooth segment
+    const t = (time * 0.4) % (Math.PI * 2);
+    const px = pts[3].x + Math.sin(t) * 250;
+    const py = pts[3].y + Math.sin(t * 2) * 120;
+    return { x: px, y: py };
+  } else if (trackIdx === 1) {
+    // Crab scuttling back and forth along diagonal coral crossing
+    const t = (time * 0.35) % (Math.PI * 2);
+    const px = pts[7].x + Math.cos(t) * 320;
+    const py = pts[7].y + Math.sin(t) * 150;
+    return { x: px, y: py };
+  } else {
+    // Moon Alien patrol along ridge
+    const t = (time * 0.3) % (Math.PI * 2);
+    const px = pts[12].x + Math.sin(t) * 280;
+    const py = pts[12].y + Math.cos(t * 2) * 90;
+    return { x: px, y: py };
+  }
+}
+
 // 30 FPS Physics & Boundary Engine
 setInterval(() => {
   const time = Date.now() * 0.003;
@@ -392,6 +420,12 @@ setInterval(() => {
   for (const code in rooms) {
     const room = rooms[code];
     if (room.state !== 'racing') continue;
+
+    // Decrement invulnTimer if active
+    for (const id in room.players) {
+      const p = room.players[id];
+      if (p.invulnTimer > 0) p.invulnTimer--;
+    }
 
     // AI steering
     for (const id in room.players) {
@@ -421,12 +455,14 @@ setInterval(() => {
 
       if (p.spinTimer > 0) {
         p.spinTimer--;
+        if (p.spinTimer === 0) {
+          p.invulnTimer = 75; // ~2.5 seconds of post-spin grace immunity
+        }
         p.angle += 0.45;
         p.speed *= 0.88;
         p.x += p.vx;
         p.y += p.vy;
 
-        // Enforce Guardrail Walls even during spin-outs
         const roadHalfWidth = 72;
         const proj = getTrackDistanceAndProjection(p.x, p.y);
         if (proj.dst > roadHalfWidth + 55) {
@@ -554,7 +590,7 @@ setInterval(() => {
         }
       });
 
-      // Item drops collection & automatic decay (15s)
+      // Item drops collection & automatic decay
       room.items.forEach((item, idx) => {
         if (item.expiresAt && Date.now() > item.expiresAt) {
           room.items.splice(idx, 1);
@@ -564,7 +600,7 @@ setInterval(() => {
         if (Math.hypot(item.x - p.x, item.y - p.y) < item.r + 15) {
           const isDropper = item.ownerId === p.id;
           const age = Date.now() - (item.dropTime || 0);
-          if (!isDropper || age > 1000) {
+          if ((!isDropper || age > 1000) && p.spinTimer <= 0 && p.invulnTimer <= 0) {
             if (item.type === 'oil') {
               p.spinTimer = 50;
               p.vx *= -0.4;
@@ -596,17 +632,19 @@ setInterval(() => {
       for (const id in room.players) {
         const p = room.players[id];
         if (p.id !== proj.ownerId && Math.hypot(p.x - proj.x, p.y - proj.y) < proj.r) {
-          if (proj.type === 'boot') {
-            p.vx += proj.vx * 1.2;
-            p.vy += proj.vy * 1.2;
-            p.spinTimer = 50;
-          } else {
-            p.spinTimer = 45;
-            p.vx += proj.vx * 0.7;
-            p.vy += proj.vy * 0.7;
+          if (p.spinTimer <= 0 && p.invulnTimer <= 0) {
+            if (proj.type === 'boot') {
+              p.vx += proj.vx * 1.2;
+              p.vy += proj.vy * 1.2;
+              p.spinTimer = 50;
+            } else {
+              p.spinTimer = 45;
+              p.vx += proj.vx * 0.7;
+              p.vy += proj.vy * 0.7;
+            }
+            room.projectiles.splice(idx, 1);
+            break;
           }
-          room.projectiles.splice(idx, 1);
-          break;
         }
       }
 
@@ -615,21 +653,12 @@ setInterval(() => {
       }
     });
 
-    // Track Hazards Physical Collision
+    // Track Hazards Physical Collision (with invulnerability grace check)
+    const hazardPos = getHazardPosition(room.currentTrackIdx, time);
     for (const id in room.players) {
       const p = room.players[id];
-      if (room.currentTrackIdx === 0) {
-        const kx = 1200 + Math.sin(time * 2) * 250;
-        const ky = 500 + Math.abs(Math.sin(time * 4)) * -50;
-        if (Math.hypot(kx - p.x, ky - p.y) < 45) p.spinTimer = 50;
-      } else if (room.currentTrackIdx === 1) {
-        const cx = 1300 + Math.cos(time * 3) * 300;
-        const cy = 650;
-        if (Math.hypot(cx - p.x, cy - p.y) < 45) p.spinTimer = 50;
-      } else if (room.currentTrackIdx === 2) {
-        const lx = 1100;
-        const ly = 550 + Math.sin(time * 4) * 180;
-        if (Math.hypot(lx - p.x, ly - p.y) < 40) p.spinTimer = 50;
+      if (p.spinTimer <= 0 && p.invulnTimer <= 0 && Math.hypot(hazardPos.x - p.x, hazardPos.y - p.y) < 45) {
+        p.spinTimer = 50;
       }
     }
 
@@ -639,7 +668,8 @@ setInterval(() => {
       itemBoxes: room.itemBoxes,
       projectiles: room.projectiles,
       trackIdx: room.currentTrackIdx,
-      time
+      time,
+      hazardPos
     });
   }
 }, 1000 / 30);

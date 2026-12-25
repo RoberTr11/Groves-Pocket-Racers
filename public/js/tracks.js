@@ -148,7 +148,7 @@ const Tracks = {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Start / Finish Checkered Line (Perpendicular to waypoint 0 and 1)
+    // Start / Finish Checkered Line
     const p0 = pts[0], p1 = pts[1];
     const angle = Math.atan2(p1.y - p0.y, p1.x - p0.x) + Math.PI / 2;
     ctx.save();
@@ -165,13 +165,13 @@ const Tracks = {
     ctx.restore();
   },
 
-  drawHazards(ctx, trackIdx, time) {
+  drawHazards(ctx, trackIdx, hazardPos) {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
+
     if (trackIdx === 0) {
-      // Kangaroos
-      const kx = 1200 + Math.sin(time * 2) * 250;
-      const ky = 500 + Math.abs(Math.sin(time * 4)) * -50;
+      // Kangaroo at exact server hazardPos
+      const kx = hazardPos.x, ky = hazardPos.y;
       ctx.fillStyle = '#a55a36';
       ctx.beginPath();
       ctx.ellipse(kx, ky, 28, 20, 0, 0, Math.PI * 2);
@@ -183,9 +183,8 @@ const Tracks = {
       ctx.fillRect(kx + 10, ky - 36, 5, 14);
       ctx.fillRect(kx + 18, ky - 34, 5, 14);
     } else if (trackIdx === 1) {
-      // Crabs
-      const cx = 1300 + Math.cos(time * 3) * 300;
-      const cy = 650;
+      // Crab at exact server hazardPos
+      const cx = hazardPos.x, cy = hazardPos.y;
       ctx.fillStyle = '#ff4500';
       ctx.beginPath();
       ctx.ellipse(cx, cy, 30, 20, 0, 0, Math.PI * 2);
@@ -193,7 +192,7 @@ const Tracks = {
       ctx.fillRect(cx - 42, cy - 26, 18, 14);
       ctx.fillRect(cx + 24, cy - 26, 18, 14);
     } else {
-      // Moon Base: UFO, Lander, Astronaut, Alien Laser
+      // Moon Base: UFO, Lander, Astronaut, and Alien at exact hazardPos
       const ux = 800, uy = 450;
       ctx.fillStyle = '#32cd32';
       ctx.beginPath();
@@ -218,14 +217,14 @@ const Tracks = {
       ctx.arc(ax + 20, ay, 14, 0, Math.PI * 2);
       ctx.fill();
 
-      const alx = 1100;
-      const aly = 550 + Math.sin(time * 4) * 180;
+      // Alien at exact server hazardPos firing glowing laser bolts
+      const alx = hazardPos.x, aly = hazardPos.y;
       ctx.fillStyle = '#32cd32';
       ctx.beginPath();
       ctx.arc(alx, aly, 26, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#00ffcc';
-      ctx.fillRect(alx + 25, aly - 5, 100 + Math.sin(time * 15) * 30, 10);
+      ctx.fillRect(alx + 25, aly - 5, 100, 10);
     }
     ctx.restore();
   }
