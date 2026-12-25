@@ -22,7 +22,6 @@ const Sprites = {
     }
 
     if (carModel === 'Dark Father') {
-      // Twin Pod Racer with twin engine beams
       ctx.fillStyle = '#222';
       ctx.fillRect(-26, -20, 52, 8);
       ctx.fillRect(-26, 12, 52, 8);
@@ -32,13 +31,11 @@ const Sprites = {
       ctx.fillRect(-38, -18, 12, 4);
       ctx.fillRect(-38, 14, 12, 4);
     } else if (carModel === 'Doc Clock') {
-      // DeLorean with gullwing doors and flux glow
       ctx.fillStyle = '#b0c4de';
       ctx.fillRect(-24, -14, 48, 28);
       ctx.fillStyle = '#00ffff';
       ctx.fillRect(-6, -16, 12, 32);
     } else if (carModel === 'Plumber Bro') {
-      // Red Pipe Kart
       ctx.fillStyle = '#e60012';
       ctx.beginPath();
       ctx.arc(0, 0, 16, 0, Math.PI * 2);
@@ -46,13 +43,11 @@ const Sprites = {
       ctx.fillStyle = '#0066cc';
       ctx.fillRect(-9, -9, 18, 18);
     } else if (carModel === 'Cap\'n Sparrowhawk') {
-      // Pirate Galleon
       ctx.fillStyle = '#8b4513';
       ctx.fillRect(-28, -16, 56, 32);
       ctx.fillStyle = '#f5deb3';
       ctx.fillRect(-12, -12, 24, 24);
     } else if (carModel === 'The Bat-Knight') {
-      // Jet Tumbler with bat wings
       ctx.fillStyle = '#1a1a1a';
       ctx.beginPath();
       ctx.moveTo(-28, -18);
@@ -68,7 +63,6 @@ const Sprites = {
       ctx.lineTo(12, -28);
       ctx.fill();
     } else if (carModel === 'Martian Marvin') {
-      // Retro UFO Saucer
       ctx.fillStyle = '#32cd32';
       ctx.beginPath();
       ctx.ellipse(0, 0, 26, 26, 0, 0, Math.PI * 2);
@@ -78,7 +72,6 @@ const Sprites = {
       ctx.arc(0, 0, 11, 0, Math.PI * 2);
       ctx.fill();
     } else if (carModel === 'Mad Maxine') {
-      // V8 Interceptor with supercharger blower
       ctx.fillStyle = '#333';
       ctx.fillRect(-26, -15, 52, 30);
       ctx.fillStyle = '#ff8c00';
@@ -86,7 +79,6 @@ const Sprites = {
       ctx.fillStyle = '#ccc';
       ctx.fillRect(2, -5, 9, 10);
     } else {
-      // Ash Ketchup Poké-Buggy
       ctx.fillStyle = '#ffcc00';
       ctx.fillRect(-20, -13, 40, 26);
       ctx.fillStyle = '#ff0000';
@@ -106,18 +98,16 @@ const Sprites = {
   drawItem(ctx, type, x, y) {
     ctx.save();
     ctx.translate(x, y);
-    if (type === 'Oil Slick') {
+    if (type === 'oil') {
       ctx.fillStyle = 'rgba(10, 10, 10, 0.9)';
       ctx.beginPath();
-      ctx.ellipse(0, 0, 26, 16, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 36, 22, 0, 0, Math.PI * 2); // Radius 36 glossy puddle
       ctx.fill();
-    } else if (type === 'Marbles') {
+    } else if (type === 'marble') {
       ctx.fillStyle = '#00ffff';
-      for (let i = -10; i <= 10; i += 10) {
-        ctx.beginPath();
-        ctx.arc(i, Math.sin(i)*5, 7, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 8, 0, Math.PI * 2);
+      ctx.fill();
     } else if (type === 'box') {
       ctx.fillStyle = '#ffd700';
       ctx.fillRect(-18, -18, 36, 36);

@@ -2,6 +2,7 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
 const server = http.createServer(app);
@@ -33,16 +34,16 @@ const CAR_STATS = {
 
 const AI_NAMES = ['Bot Stig', 'Turbo Tim', 'Nitro Ned', 'Speedy Sam', 'Flash Fran', 'Zoom Zoe', 'Racer Ray', 'Drift Dan'];
 
-// Smooth Widescreen 1920x1080 Curvy Circuit Checkpoints
+// Spline checkpoints with wide perpendicular gates for 1920x1080 widescreen world
 const CHECKPOINTS = [
-  { x: 300, y: 850, r: 180 },
-  { x: 500, y: 350, r: 200 },
-  { x: 1000, y: 200, r: 220 },
-  { x: 1600, y: 350, r: 220 },
-  { x: 1750, y: 750, r: 220 },
-  { x: 1400, y: 900, r: 200 },
-  { x: 950, y: 600, r: 200 },
-  { x: 600, y: 900, r: 180 }
+  { x: 300, y: 850, r: 240 },
+  { x: 500, y: 350, r: 260 },
+  { x: 1000, y: 200, r: 280 },
+  { x: 1600, y: 350, r: 280 },
+  { x: 1750, y: 750, r: 280 },
+  { x: 1400, y: 900, r: 260 },
+  { x: 950, y: 600, r: 260 },
+  { x: 600, y: 900, r: 240 }
 ];
 
 const ITEM_TYPES = ['Oil Slick', 'Marbles', 'Spring Boot', 'Boxing Glove'];
@@ -87,8 +88,8 @@ io.on('connection', (socket) => {
       nickname: (nickname || 'Racer').substring(0, 12),
       carModel: CAR_STATS[carModel] ? carModel : 'Plumber Bro',
       isAi: false,
-      x: 300 + Math.random() * 50,
-      y: 850 + Math.random() * 50,
+      x: 300 + Math.random() * 40,
+      y: 850 + Math.random() * 40,
       vx: 0,
       vy: 0,
       angle: 0,
@@ -104,7 +105,8 @@ io.on('connection', (socket) => {
       checkpoint: 0,
       distance: 0,
       finishTime: null,
-      spinTimer: 0
+      spinTimer: 0,
+      wobbleTimer: 0
     };
     socket.roomCode = room.code;
     
@@ -231,7 +233,7 @@ function startRace(room) {
         carModel: randomCar,
         isAi: true,
         x: 250,
-        y: 800 + i * 40,
+        y: 800 + i * 35,
         vx: 0,
         vy: 0,
         angle: 0,
@@ -247,7 +249,8 @@ function startRace(room) {
         checkpoint: 0,
         distance: 0,
         finishTime: null,
-        spinTimer: 0
+        spinTimer: 0,
+        wobbleTimer: 0
       };
     }
   }
@@ -255,8 +258,8 @@ function startRace(room) {
   let idx = 0;
   for (const id in room.players) {
     const p = room.players[id];
-    p.x = 250 + (idx % 2) * 60;
-    p.y = 800 + Math.floor(idx / 2) * 50;
+    p.x = 250 + (idx % 2) * 50;
+    p.y = 800 + Math.floor(idx / 2) * 45;
     p.vx = 0;
     p.vy = 0;
     p.angle = 0;
@@ -266,6 +269,7 @@ function startRace(room) {
     p.distance = 0;
     p.finishTime = null;
     p.spinTimer = 0;
+    p.wobbleTimer = 0;
     p.item = null;
     idx++;
   }
@@ -287,35 +291,86 @@ function startRace(room) {
 function useItem(room, player) {
   const type = player.item;
   if (type === 'Oil Slick') {
-    room.items.push({ type: 'oil', x: player.x - Math.cos(player.angle)*40, y: player.y - Math.sin(player.angle)*40, r: 30 });
+    // 1-second grace period (stored as dropTime) so dropper doesn't spin out on own puddle
+    room.items.push({
+      type: 'oil',
+      x: player.x - Math.cos(player.angle) * 45,
+      y: player.y - Math.sin(player.angle) * 45,
+      r: 36,
+      ownerId: player.id,
+      dropTime: Date.now()
+    });
   } else if (type === 'Marbles') {
-    for(let i=0; i<3; i++) {
-      room.items.push({ type: 'marble', x: player.x + (Math.random()-0.5)*60, y: player.y + (Math.random()-0.5)*60, r: 15 });
+    for (let i = 0; i < 5; i++) {
+      room.items.push({
+        type: 'marble',
+        x: player.x - Math.cos(player.angle) * 50 + (Math.random() - 0.5) * 80,
+        y: player.y - Math.sin(player.angle) * 50 + (Math.random() - 0.5) * 80,
+        r: 16,
+        ownerId: player.id,
+        dropTime: Date.now()
+      });
     }
   } else if (type === 'Spring Boot') {
-    for(const id in room.players) {
-      if(id === player.id) continue;
+    // Shove nearest rival car hard sideways off the road (range: 160px)
+    for (const id in room.players) {
+      if (id === player.id) continue;
       const other = room.players[id];
-      if(Math.hypot(other.x - player.x, other.y - player.y) < 100) {
-        other.vx += Math.cos(player.angle) * 15;
-        other.vy += Math.sin(player.angle) * 15;
-        other.spinTimer = 35;
+      const dist = Math.hypot(other.x - player.x, other.y - player.y);
+      if (dist < 160) {
+        const perpAngle = player.angle + Math.PI / 2;
+        other.vx += Math.cos(perpAngle) * 22;
+        other.vy += Math.sin(perpAngle) * 22;
+        other.spinTimer = 45;
       }
     }
   } else if (type === 'Boxing Glove') {
     room.projectiles.push({
       x: player.x,
       y: player.y,
-      vx: Math.cos(player.angle) * 18,
-      vy: Math.sin(player.angle) * 18,
+      vx: Math.cos(player.angle) * 20,
+      vy: Math.sin(player.angle) * 20,
       ownerId: player.id,
-      r: 15,
+      r: 16,
       life: 50
     });
   }
 }
 
-// 30 FPS Physics & Hazard Engine (1920x1080 Widescreen World)
+// Helper to calculate distance to closed track spline (approximate distance to center curve)
+function getTrackDistance(x, y) {
+  // Center curve approximation points matching tracks.js
+  const splinePts = [
+    {x: 300, y: 850}, {x: 500, y: 350}, {x: 1000, y: 200}, {x: 1600, y: 350},
+    {x: 1750, y: 750}, {x: 1400, y: 900}, {x: 950, y: 600}, {x: 600, y: 900}
+  ];
+  let minDst = 999999;
+  for (let i = 0; i < splinePts.length; i++) {
+    const p1 = splinePts[i];
+    const p2 = splinePts[(i + 1) % splinePts.length];
+    const dst = distToSegment(x, y, p1.x, p1.y, p2.x, p2.y);
+    if (dst < minDst) minDst = dst;
+  }
+  return minDst;
+}
+
+function distToSegment(x, y, x1, y1, x2, y2) {
+  const A = x - x1;
+  const B = y - y1;
+  const C = x2 - x1;
+  const D = y2 - y1;
+  const dot = A * C + B * D;
+  const lenSq = C * C + D * D;
+  let param = -1;
+  if (lenSq !== 0) param = dot / lenSq;
+  let xx, yy;
+  if (param < 0) { xx = x1; yy = y1; }
+  else if (param > 1) { xx = x2; yy = y2; }
+  else { xx = x1 + param * C; yy = y1 + param * D; }
+  return Math.hypot(x - xx, y - yy);
+}
+
+// 30 FPS Physics & Boundary Engine
 setInterval(() => {
   const time = Date.now() * 0.003;
 
@@ -351,15 +406,35 @@ setInterval(() => {
         continue;
       }
 
+      if (p.wobbleTimer > 0) {
+        p.wobbleTimer--;
+        p.angle += Math.sin(p.wobbleTimer) * 0.2;
+      }
+
       if (p.steer !== 0) {
         p.angle += p.steer * stats.handling * (Math.abs(p.speed) / stats.topSpeed + 0.4);
       }
 
       let targetSpeed = (p.gas || p.autoGas) ? stats.topSpeed : 0;
 
-      if (room.currentTrackIdx === 0) targetSpeed *= 0.92;
-      else if (room.currentTrackIdx === 1) targetSpeed *= 0.96;
-      else if (room.currentTrackIdx === 2) targetSpeed *= 1.15; // Moon boost
+      // Track surface boundaries check
+      const roadHalfWidth = 80; // road width is 160
+      const trackDist = getTrackDistance(p.x, p.y);
+
+      if (trackDist <= roadHalfWidth) {
+        // Normal Asphalt
+        if (room.currentTrackIdx === 0) targetSpeed *= 0.92;
+        else if (room.currentTrackIdx === 1) targetSpeed *= 0.96;
+        else if (room.currentTrackIdx === 2) targetSpeed *= 1.15;
+      } else if (trackDist <= roadHalfWidth + 65) {
+        // Off-road shoulder (dust/dirt): speed reduced by 35%
+        targetSpeed *= 0.65;
+      } else {
+        // Outer Guardrail Wall Bounce - clamp back inside and reflect velocity
+        targetSpeed *= 0.3;
+        p.vx *= -0.6;
+        p.vy *= -0.6;
+      }
 
       if (p.drift) {
         p.driftCharge = Math.min(60, p.driftCharge + 1);
@@ -380,7 +455,7 @@ setInterval(() => {
       p.x += p.vx;
       p.y += p.vy;
 
-      // Checkpoints & Smooth Distance
+      // Checkpoints & Perpendicular Gates
       const cp = CHECKPOINTS[p.checkpoint % CHECKPOINTS.length];
       const distToCp = Math.hypot(cp.x - p.x, cp.y - p.y);
       if (distToCp < cp.r) {
@@ -409,7 +484,7 @@ setInterval(() => {
 
       p.distance = (p.lap * CHECKPOINTS.length + p.checkpoint) * 1000 - distToCp;
 
-      // Item box collection
+      // Item boxes collection
       room.itemBoxes.forEach(box => {
         if (box.active && Math.hypot(box.x - p.x, box.y - p.y) < 45) {
           box.active = false;
@@ -421,13 +496,27 @@ setInterval(() => {
         }
       });
 
-      // Item drops collision
+      // Item drops collision (Oil Slick & Marbles)
       room.items.forEach((item, idx) => {
         if (Math.hypot(item.x - p.x, item.y - p.y) < item.r + 15) {
-          p.spinTimer = 45;
-          p.vx *= -0.4;
-          p.vy *= -0.4;
-          room.items.splice(idx, 1);
+          if (item.type === 'oil') {
+            // 1-second grace period for the dropper
+            const isDropper = item.ownerId === p.id;
+            const age = Date.now() - (item.dropTime || 0);
+            if (!isDropper || age > 1000) {
+              p.spinTimer = 50;
+              p.vx *= -0.4;
+              p.vy *= -0.4;
+              room.items.splice(idx, 1);
+            }
+          } else if (item.type === 'marble') {
+            const isDropper = item.ownerId === p.id;
+            const age = Date.now() - (item.dropTime || 0);
+            if (!isDropper || age > 1000) {
+              p.wobbleTimer = 60; // 2-second wobble/traction loss
+              room.items.splice(idx, 1);
+            }
+          }
         }
       });
     }
@@ -459,24 +548,6 @@ setInterval(() => {
         room.projectiles.splice(idx, 1);
       }
     });
-
-    // Hazards collision
-    for (const id in room.players) {
-      const p = room.players[id];
-      if (room.currentTrackIdx === 0) {
-        const kx = 1200 + Math.sin(time * 2) * 200;
-        const ky = 500;
-        if (Math.hypot(kx - p.x, ky - p.y) < 40) p.spinTimer = 50;
-      } else if (room.currentTrackIdx === 1) {
-        const cx = 1300 + Math.cos(time * 3) * 250;
-        const cy = 650;
-        if (Math.hypot(cx - p.x, cy - p.y) < 40) p.spinTimer = 50;
-      } else if (room.currentTrackIdx === 2) {
-        const lx = 1100;
-        const ly = 550 + Math.sin(time * 4) * 150;
-        if (Math.hypot(lx - p.x, ly - p.y) < 35) p.spinTimer = 50;
-      }
-    }
 
     io.to(room.code).emit('game-tick', {
       players: Object.values(room.players),
