@@ -25,7 +25,7 @@ window.addEventListener('load', () => {
   renderCharacterPickerIcons();
 });
 
-// Render character selection cards with sliced sprites from cars_sheet.png
+// Render character selection cards with 96x60 transparent canvas icons
 function renderCharacterPickerIcons() {
   const drivers = [
     'Dark Father', 'Doc Clock', 'Plumber Bro', 'Cap\'n Sparrowhawk',
@@ -34,44 +34,63 @@ function renderCharacterPickerIcons() {
 
   const sheet = new Image();
   sheet.src = '/assets/cars_sheet.png';
+  sheet.onload = () => {
+    const cleanedSheet = Sprites.cleanMagentaSprite ? Sprites.cleanMagentaSprite(sheet) : sheet;
 
-  document.querySelectorAll('.car-option').forEach((el, idx) => {
-    if (idx < drivers.length) {
-      const carName = drivers[idx];
-      el.setAttribute('data-car', carName);
-      
-      const svgContainer = el.querySelector('svg');
-      if (svgContainer) {
-        const canvas = document.createElement('canvas');
-        canvas.width = 64;
-        canvas.height = 40;
-        const ctx = canvas.getContext('2d');
-        ctx.imageSmoothingEnabled = false;
+    document.querySelectorAll('.car-option').forEach((el, idx) => {
+      if (idx < drivers.length) {
+        const carName = drivers[idx];
+        el.setAttribute('data-car', carName);
+        
+        const svgContainer = el.querySelector('svg');
+        if (svgContainer) {
+          const canvas = document.createElement('canvas');
+          canvas.width = 96;
+          canvas.height = 60;
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = false;
 
-        sheet.onload = () => {
-          const sheetW = sheet.naturalWidth || 512;
-          const sheetH = sheet.naturalHeight || 256;
+          const sheetW = cleanedSheet.naturalWidth || cleanedSheet.width || 512;
+          const sheetH = cleanedSheet.naturalHeight || cleanedSheet.height || 256;
           const cellW = sheetW / 4;
           const cellH = sheetH / 2;
           const col = idx % 4;
           const row = Math.floor(idx / 4);
 
-          ctx.drawImage(sheet, col * cellW, row * cellH, cellW, cellH, 0, 0, 64, 40);
-        };
-        if (sheet.complete && sheet.naturalWidth > 0) {
-          const sheetW = sheet.naturalWidth || 512;
-          const sheetH = sheet.naturalHeight || 256;
-          const cellW = sheetW / 4;
-          const cellH = sheetH / 2;
-          const col = idx % 4;
-          const row = Math.floor(idx / 4);
-          ctx.drawImage(sheet, col * cellW, row * cellH, cellW, cellH, 0, 0, 64, 40);
+          ctx.drawImage(cleanedSheet, col * cellW, row * cellH, cellW, cellH, 0, 0, 96, 60);
+          svgContainer.replaceWith(canvas);
         }
-
-        svgContainer.replaceWith(canvas);
       }
-    }
-  });
+    });
+  };
+
+  if (sheet.complete && sheet.naturalWidth > 0) {
+    const cleanedSheet = Sprites.cleanMagentaSprite ? Sprites.cleanMagentaSprite(sheet) : sheet;
+    document.querySelectorAll('.car-option').forEach((el, idx) => {
+      if (idx < drivers.length) {
+        const carName = drivers[idx];
+        el.setAttribute('data-car', carName);
+        const svgContainer = el.querySelector('svg');
+        if (svgContainer) {
+          const canvas = document.createElement('canvas');
+          canvas.width = 96;
+          canvas.height = 60;
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = false;
+
+          const sheetW = cleanedSheet.naturalWidth || cleanedSheet.width || 512;
+          const sheetH = cleanedSheet.naturalHeight || cleanedSheet.height || 256;
+          const cellW = sheetW / 4;
+          const cellH = sheetH / 2;
+          const col = idx % 4;
+          const row = Math.floor(idx / 4);
+
+          ctx.drawImage(cleanedSheet, col * cellW, row * cellH, cellW, cellH, 0, 0, 96, 60);
+          svgContainer.replaceWith(canvas);
+        }
+      }
+    });
+  }
 }
 
 // Character selection cards

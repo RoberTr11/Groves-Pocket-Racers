@@ -1,16 +1,50 @@
 const Sprites = {
   sheet: null,
   itemsSheet: null,
-  loaded: false,
+  cleanedSheet: null,
+  cleanedItemsSheet: null,
+
+  cleanMagentaSprite(img) {
+    if (!img || !img.complete || img.naturalWidth === 0) return img;
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 0, 0);
+
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imgData.data;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+
+      // Exact magenta check (r > 170 && b > 170 && g < 120) or anti-aliased pink fringe
+      if ((r > 170 && b > 170 && g < 120) || (r + b > g * 2.4 && r > 140 && b > 140)) {
+        data[i + 3] = 0; // set alpha to 0 (transparent)
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    return canvas;
+  },
 
   init() {
     if (!this.sheet) {
       this.sheet = new Image();
       this.sheet.src = '/assets/cars_sheet.png';
+      this.sheet.onload = () => {
+        this.cleanedSheet = this.cleanMagentaSprite(this.sheet);
+      };
     }
     if (!this.itemsSheet) {
       this.itemsSheet = new Image();
       this.itemsSheet.src = '/assets/items_sheet.png';
+      this.itemsSheet.onload = () => {
+        this.cleanedItemsSheet = this.cleanMagentaSprite(this.itemsSheet);
+      };
     }
   },
 
@@ -37,15 +71,15 @@ const Sprites = {
     const col = idx % 4;
     const row = Math.floor(idx / 4);
 
-    const sheetW = this.sheet.naturalWidth || 512;
-    const sheetH = this.sheet.naturalHeight || 256;
+    const activeSheet = this.cleanedSheet || this.sheet;
+    const sheetW = activeSheet.naturalWidth || 512;
+    const sheetH = activeSheet.naturalHeight || 256;
     const cellW = sheetW / 4;
     const cellH = sheetH / 2;
 
     const facingLeft = Math.cos(angle) < 0;
     const tilt = Math.sin(angle) * 0.2;
 
-    ctx.translate(0, 0);
     ctx.rotate(angle + tilt);
     if (facingLeft) {
       ctx.scale(-1, 1);
@@ -58,27 +92,26 @@ const Sprites = {
     // Drop Shadow
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 32, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 34, 18, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Drift Sparks
     if (driftCharge > 0) {
       ctx.fillStyle = driftCharge > 35 ? '#00ffff' : '#ffaa00';
       ctx.beginPath();
-      ctx.arc(-26, -10 + Math.random() * 20, 6 + Math.random() * 4, 0, Math.PI * 2);
+      ctx.arc(-28, -10 + Math.random() * 20, 6 + Math.random() * 4, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    if (this.sheet.complete && this.sheet.naturalWidth > 0) {
+    if (activeSheet && (activeSheet.complete || activeSheet instanceof HTMLCanvasElement)) {
       ctx.drawImage(
-        this.sheet,
+        activeSheet,
         col * cellW, row * cellH, cellW, cellH,
-        -36, -24, 72, 48
+        -48, -32, 96, 64 // Draw size 96x64
       );
     } else {
-      // Fallback procedural
       ctx.fillStyle = color || '#ff3333';
-      ctx.fillRect(-20, -12, 40, 24);
+      ctx.fillRect(-24, -14, 48, 28);
     }
 
     ctx.restore();
@@ -100,19 +133,19 @@ const Sprites = {
     };
 
     const idx = itemMap[type] !== undefined ? itemMap[type] : 0;
-    const sheetW = this.itemsSheet.naturalWidth || 320;
-    const sheetH = this.itemsSheet.naturalHeight || 64;
+    const activeSheet = this.cleanedItemsSheet || this.itemsSheet;
+    const sheetW = activeSheet.naturalWidth || 320;
+    const sheetH = activeSheet.naturalHeight || 64;
     const cellW = sheetW / 5;
     const cellH = sheetH;
 
-    if (this.itemsSheet.complete && this.itemsSheet.naturalWidth > 0) {
+    if (activeSheet && (activeSheet.complete || activeSheet instanceof HTMLCanvasElement)) {
       ctx.drawImage(
-        this.itemsSheet,
+        activeSheet,
         idx * cellW, 0, cellW, cellH,
-        -20, -20, 40, 40
+        -24, -24, 48, 48 // Draw size 48x48
       );
     } else {
-      // Fallback
       if (type === 'oil') {
         ctx.fillStyle = 'rgba(10, 10, 10, 0.9)';
         ctx.beginPath();
@@ -120,7 +153,7 @@ const Sprites = {
         ctx.fill();
       } else {
         ctx.fillStyle = '#ffd700';
-        ctx.fillRect(-16, -16, 32, 32);
+        ctx.fillRect(-20, -20, 40, 40);
       }
     }
     ctx.restore();

@@ -10,6 +10,35 @@ const Tracks = {
   kangarooSheet: null,
   crabSheet: null,
   alienSheet: null,
+  cleanedKangaroo: null,
+  cleanedCrab: null,
+  cleanedAlien: null,
+
+  cleanMagentaSprite(img) {
+    if (!img || !img.complete || img.naturalWidth === 0) return img;
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 0, 0);
+
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imgData.data;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+
+      if ((r > 170 && b > 170 && g < 120) || (r + b > g * 2.4 && r > 140 && b > 140)) {
+        data[i + 3] = 0;
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    return canvas;
+  },
 
   preloadAssets() {
     for (let i = 0; i < 3; i++) {
@@ -22,14 +51,17 @@ const Tracks = {
     if (!this.kangarooSheet) {
       this.kangarooSheet = new Image();
       this.kangarooSheet.src = '/assets/kangaroo_sheet.png';
+      this.kangarooSheet.onload = () => { this.cleanedKangaroo = this.cleanMagentaSprite(this.kangarooSheet); };
     }
     if (!this.crabSheet) {
       this.crabSheet = new Image();
       this.crabSheet.src = '/assets/crab_sheet.png';
+      this.crabSheet.onload = () => { this.cleanedCrab = this.cleanMagentaSprite(this.crabSheet); };
     }
     if (!this.alienSheet) {
       this.alienSheet = new Image();
       this.alienSheet.src = '/assets/alien_sheet.png';
+      this.alienSheet.onload = () => { this.cleanedAlien = this.cleanMagentaSprite(this.alienSheet); };
     }
   },
 
@@ -38,7 +70,6 @@ const Tracks = {
     ctx.imageSmoothingEnabled = false;
     this.preloadAssets();
 
-    // 1. Draw 3:2 track background image stretched to 1920x1080
     const bgImg = this.trackImages[trackIdx];
     if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
       ctx.drawImage(bgImg, 0, 0, width, height);
@@ -47,7 +78,7 @@ const Tracks = {
       ctx.fillRect(0, 0, width, height);
     }
 
-    // 2. Render Red-and-White Racing Kerbs FIRST (width: 168)
+    // Red-and-White Racing Kerbs (width: 168)
     const pts = this.TRACK_WAYPOINTS;
     ctx.strokeStyle = '#ff0000';
     ctx.lineWidth = 168;
@@ -65,12 +96,12 @@ const Tracks = {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // 3. Render Dark Asphalt Road on top (rgba(43, 48, 58, 0.88), width: 148)
+    // Dark Asphalt Road on top (width: 148)
     ctx.strokeStyle = 'rgba(43, 48, 58, 0.92)';
     ctx.lineWidth = 148;
     ctx.stroke();
 
-    // Center Dashed Yellow & White Line
+    // Center Dashed Line
     ctx.strokeStyle = '#ffb703';
     ctx.lineWidth = 6;
     ctx.setLineDash([30, 30]);
@@ -99,61 +130,61 @@ const Tracks = {
     ctx.imageSmoothingEnabled = false;
     this.preloadAssets();
 
-    if (trackIdx === 0 && this.kangarooSheet && this.kangarooSheet.complete && this.kangarooSheet.naturalWidth > 0) {
-      // Kangaroo sheet (1 row x 3 cols)
-      const sheetW = this.kangarooSheet.naturalWidth;
-      const sheetH = this.kangarooSheet.naturalHeight;
-      const cellW = sheetW / 3;
-      const frame = Math.floor((time * 6) % 3);
+    if (trackIdx === 0) {
+      const activeSheet = this.cleanedKangaroo || this.kangarooSheet;
+      if (activeSheet && (activeSheet.complete || activeSheet instanceof HTMLCanvasElement)) {
+        const sheetW = activeSheet.naturalWidth || 144;
+        const sheetH = activeSheet.naturalHeight || 48;
+        const cellW = sheetW / 3;
+        const frame = Math.floor((time * 6) % 3);
 
-      ctx.save();
-      ctx.translate(hazardPos.x, hazardPos.y);
-      ctx.drawImage(
-        this.kangarooSheet,
-        frame * cellW, 0, cellW, sheetH,
-        -24, -24, 48, 48
-      );
-      ctx.restore();
-    } else if (trackIdx === 1 && this.crabSheet && this.crabSheet.complete && this.crabSheet.naturalWidth > 0) {
-      // Crab sheet (1 row x 2 cols)
-      const sheetW = this.crabSheet.naturalWidth;
-      const sheetH = this.crabSheet.naturalHeight;
-      const cellW = sheetW / 2;
-      const frame = Math.floor((time * 8) % 2);
-
-      ctx.save();
-      ctx.translate(hazardPos.x, hazardPos.y);
-      ctx.drawImage(
-        this.crabSheet,
-        frame * cellW, 0, cellW, sheetH,
-        -24, -24, 48, 48
-      );
-      ctx.restore();
-    } else if (trackIdx === 2 && this.alienSheet && this.alienSheet.complete && this.alienSheet.naturalWidth > 0) {
-      // Alien sheet (1 row x 2 cols): frame 0 calm, frame 1 screaming/firing laser
-      const sheetW = this.alienSheet.naturalWidth;
-      const sheetH = this.alienSheet.naturalHeight;
-      const cellW = sheetW / 2;
-      const frame = Math.sin(time * 5) > 0.3 ? 1 : 0;
-
-      ctx.save();
-      ctx.translate(hazardPos.x, hazardPos.y);
-      ctx.drawImage(
-        this.alienSheet,
-        frame * cellW, 0, cellW, sheetH,
-        -24, -24, 48, 48
-      );
-      if (frame === 1) {
-        ctx.fillStyle = '#00ffcc';
-        ctx.fillRect(24, -4, 90, 8); // laser beam
+        ctx.save();
+        ctx.translate(hazardPos.x, hazardPos.y);
+        ctx.drawImage(
+          activeSheet,
+          frame * cellW, 0, cellW, sheetH,
+          -36, -36, 72, 72 // Draw size 72x72
+        );
+        ctx.restore();
       }
-      ctx.restore();
+    } else if (trackIdx === 1) {
+      const activeSheet = this.cleanedCrab || this.crabSheet;
+      if (activeSheet && (activeSheet.complete || activeSheet instanceof HTMLCanvasElement)) {
+        const sheetW = activeSheet.naturalWidth || 96;
+        const sheetH = activeSheet.naturalHeight || 48;
+        const cellW = sheetW / 2;
+        const frame = Math.floor((time * 8) % 2);
+
+        ctx.save();
+        ctx.translate(hazardPos.x, hazardPos.y);
+        ctx.drawImage(
+          activeSheet,
+          frame * cellW, 0, cellW, sheetH,
+          -36, -36, 72, 72 // Draw size 72x72
+        );
+        ctx.restore();
+      }
     } else {
-      // Fallback procedural
-      ctx.fillStyle = '#ff4500';
-      ctx.beginPath();
-      ctx.arc(hazardPos.x, hazardPos.y, 20, 0, Math.PI * 2);
-      ctx.fill();
+      const activeSheet = this.cleanedAlien || this.alienSheet;
+      if (activeSheet && (activeSheet.complete || activeSheet instanceof HTMLCanvasElement)) {
+        const sheetW = activeSheet.naturalWidth || 96;
+        const sheetH = activeSheet.naturalHeight || 48;
+        const cellW = sheetW / 2;
+        const frame = Math.sin(time * 5) > 0.3 ? 1 : 0;
+
+        ctx.save();
+        ctx.translate(hazardPos.x, hazardPos.y);
+        ctx.drawImage(
+          activeSheet,
+          frame * cellW, 0, cellW, sheetH,
+          -36, -36, 72, 72 // Draw size 72x72
+        );
+        if (frame === 1) {
+          ctx.fillStyle = '#00ffcc';
+          ctx.fillRect(30, -5, 100, 10);
+        }
+        ctx.restore();
+      }
     }
 
     ctx.restore();
