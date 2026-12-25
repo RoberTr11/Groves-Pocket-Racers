@@ -1,14 +1,52 @@
 const socket = io();
 
 let currentRoom = null;
+const urlParams = new URLSearchParams(window.location.search);
+const isTemplateMode = urlParams.get('template') === '1';
 
 window.addEventListener('load', () => {
-  if (document.getElementById('host-container')) {
+  if (isTemplateMode) {
+    initTemplateMode();
+  } else if (document.getElementById('host-container')) {
     socket.emit('host-create-room');
   }
 });
 
+function initTemplateMode() {
+  document.body.innerHTML = `
+    <div style="position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+      <canvas id="template-canvas" width="1920" height="1080" style="width: 90vw; height: auto; max-height: 80vh; border: 2px solid #333;"></canvas>
+      <button id="btn-download-template" class="btn" style="margin-top: 20px;">Download Template PNG</button>
+    </div>
+  `;
+
+  const canvas = document.getElementById('template-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, 1920, 1080);
+
+  const pts = Tracks.TRACK_WAYPOINTS;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 168;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.closePath();
+  ctx.stroke();
+
+  document.getElementById('btn-download-template').addEventListener('click', () => {
+    const dataUrl = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = 'road_template.png';
+    a.click();
+  });
+}
+
 socket.on('room-created', ({ code }) => {
+  if (isTemplateMode) return;
   currentRoom = code;
   showScreen('screen-host-lobby');
   const badge = document.getElementById('display-room-code');
@@ -25,6 +63,7 @@ if (btnToggleAi) {
 }
 
 socket.on('update-lobby', ({ players, aiFill }) => {
+  if (isTemplateMode) return;
   const grid = document.getElementById('host-player-grid');
   if (!grid) return;
   grid.innerHTML = '';
@@ -51,6 +90,7 @@ if (btnStartGame) {
 }
 
 function showScreen(screenId) {
+  if (isTemplateMode) return;
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const target = document.getElementById(screenId);
   if (target) target.classList.add('active');
@@ -61,11 +101,13 @@ let hostCanvas, hostCtx, gameActive = false, trackIndex = 0;
 let latestPlayers = [], latestItems = [], latestItemBoxes = [], latestProjectiles = [], latestTime = 0, latestHazardPos = {x: 0, y: 0};
 
 socket.on('start-race-screen', ({ track }) => {
+  if (isTemplateMode) return;
   showScreen('screen-host-race');
   initHostCanvas(track.id - 1);
 });
 
 socket.on('game-tick', ({ players, items, itemBoxes, projectiles, trackIdx, time, hazardPos }) => {
+  if (isTemplateMode) return;
   latestPlayers = players;
   latestItems = items;
   latestItemBoxes = itemBoxes;
@@ -86,7 +128,7 @@ function initHostCanvas(tIdx) {
 }
 
 function hostLoop() {
-  if (!gameActive) return;
+  if (!gameActive || isTemplateMode) return;
 
   hostCtx.clearRect(0, 0, hostCanvas.width, hostCanvas.height);
 
@@ -144,6 +186,7 @@ function hostLoop() {
 }
 
 socket.on('race-podium', ({ results }) => {
+  if (isTemplateMode) return;
   gameActive = false;
   showScreen('screen-host-podium');
   const list = document.getElementById('podium-results-list');
@@ -166,6 +209,7 @@ if (btnNextTrack) {
 }
 
 socket.on('cup-podium-screen', ({ standings }) => {
+  if (isTemplateMode) return;
   showScreen('screen-cup-podium');
   const container = document.getElementById('cup-podium-container');
   if (container) {
