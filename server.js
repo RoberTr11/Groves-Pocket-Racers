@@ -463,7 +463,7 @@ setInterval(() => {
         p.x += p.vx;
         p.y += p.vy;
 
-        const roadHalfWidth = 72;
+        const roadHalfWidth = 85;
         const proj = getTrackDistanceAndProjection(p.x, p.y);
         if (proj.dst > roadHalfWidth + 55) {
           const maxAllowed = roadHalfWidth + 50;
@@ -500,7 +500,7 @@ setInterval(() => {
         }
       }
 
-      const roadHalfWidth = 72;
+      const roadHalfWidth = 85;
       const proj = getTrackDistanceAndProjection(p.x, p.y);
       const trackDist = proj.dst;
 

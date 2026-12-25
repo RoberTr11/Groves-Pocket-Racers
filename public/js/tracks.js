@@ -1,9 +1,6 @@
 const Tracks = {
   TRACK_WAYPOINTS: [
-    {x: 310, y: 830}, {x: 355, y: 560}, {x: 500, y: 310}, {x: 740, y: 195},
-    {x: 1000, y: 185}, {x: 1300, y: 225}, {x: 1590, y: 340}, {x: 1745, y: 550},
-    {x: 1745, y: 745}, {x: 1590, y: 870}, {x: 1390, y: 875}, {x: 1180, y: 610},
-    {x: 960, y: 415}, {x: 750, y: 610}, {x: 580, y: 865}, {x: 415, y: 885}
+    {"x":332,"y":887},{"x":378,"y":719},{"x":577,"y":532},{"x":785,"y":447},{"x":973,"y":438},{"x":1257,"y":476},{"x":1522,"y":546},{"x":1692,"y":678},{"x":1742,"y":818},{"x":1605,"y":938},{"x":1442,"y":974},{"x":1222,"y":849},{"x":1027,"y":733},{"x":912,"y":748},{"x":615,"y":940},{"x":438,"y":954}
   ],
 
   trackImages: [null, null, null],
@@ -95,7 +92,6 @@ const Tracks = {
 
     const pts = this.TRACK_WAYPOINTS;
 
-    // Helper to draw smooth Catmull-Rom / quadratic curve through waypoints
     function drawSmoothRoad(ctx, widthPx, strokeStyle) {
       ctx.strokeStyle = strokeStyle;
       ctx.lineWidth = widthPx;
@@ -114,11 +110,11 @@ const Tracks = {
       ctx.stroke();
     }
 
-    // 1. Draw smooth outer white/red kerb (width: 172)
-    drawSmoothRoad(ctx, 172, '#ffffff');
+    // 1. Draw outer red-and-white racing kerbs (width: 192)
+    drawSmoothRoad(ctx, 192, '#ffffff');
 
-    // 2. Draw smooth dark asphalt road (width: 152)
-    drawSmoothRoad(ctx, 152, '#2b303a');
+    // 2. Draw dark asphalt road on top (#2b303a, width: 170)
+    drawSmoothRoad(ctx, 170, '#2b303a');
 
     // Center Dashed Yellow Line
     ctx.strokeStyle = '#ffb703';
@@ -144,9 +140,9 @@ const Tracks = {
     ctx.translate(p0.x, p0.y);
     ctx.rotate(angle);
     ctx.fillStyle = '#fff';
-    ctx.fillRect(-76, -10, 152, 20);
+    ctx.fillRect(-85, -10, 170, 20);
     ctx.fillStyle = '#111';
-    for (let i = -76; i < 76; i += 20) {
+    for (let i = -85; i < 85; i += 20) {
       if ((i / 20) % 2 === 0) ctx.fillRect(i, -10, 20, 20);
     }
     ctx.restore();
