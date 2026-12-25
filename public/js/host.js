@@ -155,11 +155,12 @@ function hostLoop() {
   });
 
   latestPlayers.forEach(p => {
+    // 1. Translate hostCtx to each car's (p.x, p.y)
+    hostCtx.save();
+    hostCtx.translate(p.x, p.y);
     Sprites.drawCar(hostCtx, p.carModel, '#ff3333', p.angle, p.speed, p.spinTimer > 0, p.driftCharge, p.invulnTimer);
 
     // Floating Player Name above car
-    hostCtx.save();
-    hostCtx.translate(p.x, p.y);
     hostCtx.fillStyle = '#ffffff';
     hostCtx.font = 'bold 18px sans-serif';
     hostCtx.textAlign = 'center';
@@ -218,3 +219,52 @@ socket.on('cup-podium-screen', ({ standings }) => {
                           `<h4>🥉 3rd: ${standings[2]?.name || ''} (${standings[2]?.points || 0} pts)</h4>`;
   }
 });
+
+// 4. Hidden Debug Menu toggled by pressing D or clicking tiny ⚙ button in bottom-left corner
+window.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() === 'd') {
+    toggleDebugMenu();
+  }
+});
+
+window.addEventListener('load', () => {
+  const cog = document.createElement('button');
+  cog.innerText = '⚙';
+  cog.style.position = 'fixed';
+  cog.style.bottom = '10px';
+  cog.style.left = '10px';
+  cog.style.zIndex = '9999';
+  cog.style.background = 'rgba(0,0,0,0.5)';
+  cog.style.color = '#fff';
+  cog.style.border = 'none';
+  cog.style.padding = '8px';
+  cog.style.borderRadius = '50%';
+  cog.style.cursor = 'pointer';
+  cog.addEventListener('click', toggleDebugMenu);
+  document.body.appendChild(cog);
+
+  const menu = document.createElement('div');
+  menu.id = 'debug-menu';
+  menu.style.position = 'fixed';
+  menu.style.bottom = '60px';
+  menu.style.left = '10px';
+  menu.style.zIndex = '9999';
+  menu.style.background = 'rgba(0,0,0,0.85)';
+  menu.style.padding = '15px';
+  menu.style.borderRadius = '10px';
+  menu.style.display = 'none';
+  menu.innerHTML = `<button id="btn-skip-track" class="btn btn-danger" style="font-size: 1rem; padding: 8px 16px;">Skip to Next Track ⏭</button>`;
+  document.body.appendChild(menu);
+
+  document.getElementById('btn-skip-track').addEventListener('click', () => {
+    socket.emit('next-race', { code: currentRoom });
+    menu.style.display = 'none';
+  });
+});
+
+function toggleDebugMenu() {
+  const m = document.getElementById('debug-menu');
+  if (m) {
+    m.style.display = m.style.display === 'none' ? 'block' : 'none';
+  }
+}

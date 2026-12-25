@@ -1,9 +1,9 @@
 const Tracks = {
   TRACK_WAYPOINTS: [
-    {x: 300, y: 850}, {x: 350, y: 600}, {x: 500, y: 350}, {x: 750, y: 220},
-    {x: 1000, y: 200}, {x: 1300, y: 240}, {x: 1600, y: 350}, {x: 1750, y: 550},
-    {x: 1750, y: 750}, {x: 1600, y: 880}, {x: 1400, y: 900}, {x: 1180, y: 780},
-    {x: 950, y: 600}, {x: 780, y: 780}, {x: 600, y: 900}, {x: 420, y: 920}
+    {x: 310, y: 840}, {x: 360, y: 580}, {x: 510, y: 340}, {x: 750, y: 215},
+    {x: 1000, y: 195}, {x: 1300, y: 235}, {x: 1600, y: 345}, {x: 1750, y: 550},
+    {x: 1750, y: 750}, {x: 1600, y: 880}, {x: 1400, y: 900}, {x: 1180, y: 700},
+    {x: 950, y: 510}, {x: 780, y: 700}, {x: 600, y: 885}, {x: 420, y: 905}
   ],
 
   trackImages: [null, null, null],
@@ -31,7 +31,7 @@ const Tracks = {
       const g = data[i + 1];
       const b = data[i + 2];
 
-      if ((r > 170 && b > 170 && g < 120) || (r + b > g * 2.4 && r > 140 && b > 140)) {
+      if (r > 185 && b > 185 && g < 95) {
         data[i + 3] = 0;
       }
     }
@@ -78,10 +78,10 @@ const Tracks = {
       ctx.fillRect(0, 0, width, height);
     }
 
-    // Red-and-White Racing Kerbs (width: 168)
+    // Red-and-White Racing Kerbs (width: 164)
     const pts = this.TRACK_WAYPOINTS;
     ctx.strokeStyle = '#ff0000';
-    ctx.lineWidth = 168;
+    ctx.lineWidth = 164;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -91,14 +91,14 @@ const Tracks = {
     ctx.stroke();
 
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 168;
+    ctx.lineWidth = 164;
     ctx.setLineDash([25, 25]);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Dark Asphalt Road on top (width: 148)
-    ctx.strokeStyle = 'rgba(43, 48, 58, 0.92)';
-    ctx.lineWidth = 148;
+    // Dark Asphalt Road on top (#2b303a, width: 144)
+    ctx.strokeStyle = '#2b303a';
+    ctx.lineWidth = 144;
     ctx.stroke();
 
     // Center Dashed Line
@@ -115,9 +115,9 @@ const Tracks = {
     ctx.translate(p0.x, p0.y);
     ctx.rotate(angle);
     ctx.fillStyle = '#fff';
-    ctx.fillRect(-74, -10, 148, 20);
+    ctx.fillRect(-72, -10, 144, 20);
     ctx.fillStyle = '#111';
-    for (let i = -74; i < 74; i += 20) {
+    for (let i = -72; i < 72; i += 20) {
       if ((i / 20) % 2 === 0) ctx.fillRect(i, -10, 20, 20);
     }
     ctx.restore();
@@ -133,8 +133,8 @@ const Tracks = {
     if (trackIdx === 0) {
       const activeSheet = this.cleanedKangaroo || this.kangarooSheet;
       if (activeSheet && (activeSheet.complete || activeSheet instanceof HTMLCanvasElement)) {
-        const sheetW = activeSheet.naturalWidth || 144;
-        const sheetH = activeSheet.naturalHeight || 48;
+        const sheetW = activeSheet.naturalWidth || activeSheet.width || 144;
+        const sheetH = activeSheet.naturalHeight || activeSheet.height || 48;
         const cellW = sheetW / 3;
         const frame = Math.floor((time * 6) % 3);
 
@@ -143,15 +143,15 @@ const Tracks = {
         ctx.drawImage(
           activeSheet,
           frame * cellW, 0, cellW, sheetH,
-          -36, -36, 72, 72 // Draw size 72x72
+          -36, -36, 72, 72
         );
         ctx.restore();
       }
     } else if (trackIdx === 1) {
       const activeSheet = this.cleanedCrab || this.crabSheet;
       if (activeSheet && (activeSheet.complete || activeSheet instanceof HTMLCanvasElement)) {
-        const sheetW = activeSheet.naturalWidth || 96;
-        const sheetH = activeSheet.naturalHeight || 48;
+        const sheetW = activeSheet.naturalWidth || activeSheet.width || 96;
+        const sheetH = activeSheet.naturalHeight || activeSheet.height || 48;
         const cellW = sheetW / 2;
         const frame = Math.floor((time * 8) % 2);
 
@@ -160,15 +160,15 @@ const Tracks = {
         ctx.drawImage(
           activeSheet,
           frame * cellW, 0, cellW, sheetH,
-          -36, -36, 72, 72 // Draw size 72x72
+          -36, -36, 72, 72
         );
         ctx.restore();
       }
     } else {
       const activeSheet = this.cleanedAlien || this.alienSheet;
       if (activeSheet && (activeSheet.complete || activeSheet instanceof HTMLCanvasElement)) {
-        const sheetW = activeSheet.naturalWidth || 96;
-        const sheetH = activeSheet.naturalHeight || 48;
+        const sheetW = activeSheet.naturalWidth || activeSheet.width || 96;
+        const sheetH = activeSheet.naturalHeight || activeSheet.height || 48;
         const cellW = sheetW / 2;
         const frame = Math.sin(time * 5) > 0.3 ? 1 : 0;
 
@@ -177,7 +177,7 @@ const Tracks = {
         ctx.drawImage(
           activeSheet,
           frame * cellW, 0, cellW, sheetH,
-          -36, -36, 72, 72 // Draw size 72x72
+          -36, -36, 72, 72
         );
         if (frame === 1) {
           ctx.fillStyle = '#00ffcc';

@@ -21,9 +21,9 @@ const Sprites = {
       const g = data[i + 1];
       const b = data[i + 2];
 
-      // Exact magenta check (r > 170 && b > 170 && g < 120) or anti-aliased pink fringe
-      if ((r > 170 && b > 170 && g < 120) || (r + b > g * 2.4 && r > 140 && b > 140)) {
-        data[i + 3] = 0; // set alpha to 0 (transparent)
+      // Strict magenta detection so warm car/item colors are never erased
+      if (r > 185 && b > 185 && g < 95) {
+        data[i + 3] = 0; // set alpha to 0
       }
     }
 
@@ -72,8 +72,8 @@ const Sprites = {
     const row = Math.floor(idx / 4);
 
     const activeSheet = this.cleanedSheet || this.sheet;
-    const sheetW = activeSheet.naturalWidth || 512;
-    const sheetH = activeSheet.naturalHeight || 256;
+    const sheetW = activeSheet ? (activeSheet.naturalWidth || activeSheet.width) : 1536;
+    const sheetH = activeSheet ? (activeSheet.naturalHeight || activeSheet.height) : 1024;
     const cellW = sheetW / 4;
     const cellH = sheetH / 2;
 
@@ -107,7 +107,7 @@ const Sprites = {
       ctx.drawImage(
         activeSheet,
         col * cellW, row * cellH, cellW, cellH,
-        -48, -32, 96, 64 // Draw size 96x64
+        -48, -32, 96, 64
       );
     } else {
       ctx.fillStyle = color || '#ff3333';
@@ -134,8 +134,8 @@ const Sprites = {
 
     const idx = itemMap[type] !== undefined ? itemMap[type] : 0;
     const activeSheet = this.cleanedItemsSheet || this.itemsSheet;
-    const sheetW = activeSheet.naturalWidth || 320;
-    const sheetH = activeSheet.naturalHeight || 64;
+    const sheetW = activeSheet ? (activeSheet.naturalWidth || activeSheet.width) : 1536;
+    const sheetH = activeSheet ? (activeSheet.naturalHeight || activeSheet.height) : 512;
     const cellW = sheetW / 5;
     const cellH = sheetH;
 
@@ -143,7 +143,7 @@ const Sprites = {
       ctx.drawImage(
         activeSheet,
         idx * cellW, 0, cellW, cellH,
-        -24, -24, 48, 48 // Draw size 48x48
+        -24, -24, 48, 48
       );
     } else {
       if (type === 'oil') {
