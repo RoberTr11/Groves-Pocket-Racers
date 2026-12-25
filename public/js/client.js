@@ -113,13 +113,25 @@ if (btnDrift) {
   btnDrift.addEventListener('pointerup', () => { driftState = false; btnDrift.classList.remove('pressed'); sendInput(); });
 }
 
-if (btnItem) {
-  btnItem.addEventListener('click', () => {
-    socket.emit('player-use-item');
-    // Immediately reset button text so it never feels stuck
+// Bind btnItem directly to pointerdown / touchstart so mobile taps always trigger item use
+let lastItemTrigger = 0;
+function triggerUseItem(e) {
+  if (e) e.preventDefault();
+  const now = Date.now();
+  if (now - lastItemTrigger < 300) return; // debounce double trigger
+  lastItemTrigger = now;
+
+  socket.emit('player-use-item');
+  if (btnItem) {
     btnItem.innerText = 'USE ITEM';
     btnItem.style.background = 'linear-gradient(135deg, #00b09b, #96c93d)';
-  });
+  }
+}
+
+if (btnItem) {
+  btnItem.addEventListener('pointerdown', triggerUseItem);
+  btnItem.addEventListener('touchstart', triggerUseItem, { passive: false });
+  btnItem.addEventListener('click', triggerUseItem);
 }
 
 if (autoGasToggle) {

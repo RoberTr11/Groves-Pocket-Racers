@@ -186,7 +186,7 @@ io.on('connection', (socket) => {
     if (p.item && room.state === 'racing') {
       useItem(room, p);
       p.item = null;
-      io.to(socket.id).emit('item-update', { item: null });
+      socket.emit('item-update', { item: null });
     }
   });
 
@@ -299,6 +299,8 @@ function startRace(room) {
 
 function useItem(room, player) {
   const type = player.item;
+  const expireTime = Date.now() + 15000; // 15 seconds automatic decay for hazards
+
   if (type === 'Oil Slick') {
     room.items.push({
       type: 'oil',
@@ -306,7 +308,8 @@ function useItem(room, player) {
       y: player.y - Math.sin(player.angle) * 45,
       r: 36,
       ownerId: player.id,
-      dropTime: Date.now()
+      dropTime: Date.now(),
+      expiresAt: expireTime
     });
   } else if (type === 'Marbles') {
     for (let i = 0; i < 5; i++) {
@@ -316,11 +319,11 @@ function useItem(room, player) {
         y: player.y - Math.sin(player.angle) * 50 + (Math.random() - 0.5) * 80,
         r: 16,
         ownerId: player.id,
-        dropTime: Date.now()
+        dropTime: Date.now(),
+        expiresAt: expireTime
       });
     }
   } else if (type === 'Spring Boot') {
-    // Spawn a visible 'boot' projectile/shockwave in room.projectiles moving forward/sideways at speed 24 for 25 frames with wide 75px hit radius
     room.projectiles.push({
       type: 'boot',
       x: player.x,
@@ -340,7 +343,7 @@ function useItem(room, player) {
       vy: Math.sin(player.angle) * 20,
       ownerId: player.id,
       r: 16,
-      life: 50
+      life: 45
     });
   }
 }
@@ -390,7 +393,7 @@ setInterval(() => {
     const room = rooms[code];
     if (room.state !== 'racing') continue;
 
-    // AI steering: track sequential waypoints directly with lookahead & corner speed reduction
+    // AI steering
     for (const id in room.players) {
       const p = room.players[id];
       if (p.isAi && p.spinTimer <= 0) {
@@ -422,6 +425,19 @@ setInterval(() => {
         p.speed *= 0.88;
         p.x += p.vx;
         p.y += p.vy;
+
+        // Enforce Guardrail Walls even during spin-outs
+        const roadHalfWidth = 72;
+        const proj = getTrackDistanceAndProjection(p.x, p.y);
+        if (proj.dst > roadHalfWidth + 55) {
+          const maxAllowed = roadHalfWidth + 50;
+          const angleToCenter = Math.atan2(proj.ny - p.y, proj.nx - p.x);
+          p.x = proj.nx - Math.cos(angleToCenter) * maxAllowed;
+          p.y = proj.ny - Math.sin(angleToCenter) * maxAllowed;
+          const currentSpeed = Math.hypot(p.vx, p.vy);
+          p.vx = Math.cos(proj.tangentAngle) * currentSpeed * 0.7;
+          p.vy = Math.sin(proj.tangentAngle) * currentSpeed * 0.7;
+        }
         continue;
       }
 
@@ -436,7 +452,6 @@ setInterval(() => {
 
       let targetSpeed = (p.gas || p.autoGas) ? stats.topSpeed : 0;
 
-      // Reduce throttle if bot/player is turning sharply for corners
       if (p.isAi) {
         const waypoints = Tracks.TRACK_WAYPOINTS;
         const targetPt = waypoints[p.aiWaypointIdx % waypoints.length];
@@ -539,8 +554,13 @@ setInterval(() => {
         }
       });
 
-      // Item drops collection
+      // Item drops collection & automatic decay (15s)
       room.items.forEach((item, idx) => {
+        if (item.expiresAt && Date.now() > item.expiresAt) {
+          room.items.splice(idx, 1);
+          return;
+        }
+
         if (Math.hypot(item.x - p.x, item.y - p.y) < item.r + 15) {
           const isDropper = item.ownerId === p.id;
           const age = Date.now() - (item.dropTime || 0);
