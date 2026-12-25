@@ -21,12 +21,11 @@ const Sprites = {
       const g = data[i + 1];
       const b = data[i + 2];
 
-      // Euclidean color distance from Bing's magenta background
       const dist = Math.hypot(r - 220, g - 30, b - 180);
       if (dist < 105) {
         data[i + 3] = 0;
       } else if (dist < 130) {
-        data[i + 3] = 90; // smooth edge cleanup
+        data[i + 3] = 90;
       }
     }
 
@@ -89,13 +88,13 @@ const Sprites = {
     const cellH = sheetH / 2;
 
     const facingLeft = Math.cos(angle) < 0;
+    const pitchAngle = Math.atan2(Math.sin(angle), Math.abs(Math.cos(angle))) * 0.85;
 
-    // Keep 3/4 isometric cars upright: mirror horizontally if facing left, and apply subtle vertical pitch tilt
+    // Apply horizontal mirror FIRST before rotation so up/down pitch matches correctly without flipping upside down
     if (facingLeft) {
       ctx.scale(-1, 1);
     }
-    const pitchTilt = Math.sin(angle) * (facingLeft ? -0.22 : 0.22);
-    ctx.rotate(pitchTilt);
+    ctx.rotate(pitchAngle);
 
     if (isSpinning) {
       ctx.rotate(Math.random() * Math.PI * 2);

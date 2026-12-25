@@ -3,14 +3,103 @@ const socket = io();
 let currentRoom = null;
 const urlParams = new URLSearchParams(window.location.search);
 const isTemplateMode = urlParams.get('template') === '1';
+const isEditMode = urlParams.get('edit') === '1';
 
 window.addEventListener('load', () => {
-  if (isTemplateMode) {
+  if (isEditMode) {
+    initEditMode();
+  } else if (isTemplateMode) {
     initTemplateMode();
   } else if (document.getElementById('host-container')) {
     socket.emit('host-create-room');
   }
 });
+
+let clickedWaypoints = [];
+
+function initEditMode() {
+  document.body.innerHTML = `
+    <div style="position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+      <canvas id="edit-canvas" width="1920" height="1080" style="width: 90vw; height: auto; max-height: 75vh; border: 2px solid #00f5d4; cursor: crosshair;"></canvas>
+      <div style="margin-top: 15px; display: flex; gap: 15px;">
+        <button id="btn-undo" class="btn" style="padding: 10px 20px; font-size: 1rem;">Undo Last Point</button>
+        <button id="btn-copy" class="btn" style="padding: 10px 20px; font-size: 1rem; background: linear-gradient(135deg, #00f5d4, #7b2cbf);">Copy Waypoints JSON</button>
+      </div>
+    </div>
+  `;
+
+  const canvas = document.getElementById('edit-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const bgImg = new Image();
+  bgImg.src = '/assets/track1_bg.png';
+  bgImg.onload = () => {
+    redrawEditCanvas();
+  };
+
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = 1920 / rect.width;
+    const scaleY = 1080 / rect.height;
+    const x = Math.round((e.clientX - rect.left) * scaleX);
+    const y = Math.round((e.clientY - rect.top) * scaleY);
+    clickedWaypoints.push({x, y});
+    redrawEditCanvas();
+  });
+
+  document.getElementById('btn-undo').addEventListener('click', () => {
+    clickedWaypoints.pop();
+    redrawEditCanvas();
+  });
+
+  document.getElementById('btn-copy').addEventListener('click', () => {
+    const jsonStr = JSON.stringify(clickedWaypoints);
+    navigator.clipboard.writeText(jsonStr).then(() => {
+      alert('Waypoints JSON copied to clipboard!');
+    });
+  });
+
+  function redrawEditCanvas() {
+    ctx.clearRect(0, 0, 1920, 1080);
+    if (bgImg.complete && bgImg.naturalWidth > 0) {
+      ctx.drawImage(bgImg, 0, 0, 1920, 1080);
+    } else {
+      ctx.fillStyle = '#111';
+      ctx.fillRect(0, 0, 1920, 1080);
+    }
+
+    if (clickedWaypoints.length > 0) {
+      // Draw live road preview connecting clicked points
+      ctx.strokeStyle = '#2b303a';
+      ctx.lineWidth = 152;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(clickedWaypoints[0].x, clickedWaypoints[0].y);
+      for (let i = 0; i < clickedWaypoints.length; i++) {
+        const p1 = clickedWaypoints[i];
+        const p2 = clickedWaypoints[(i + 1) % clickedWaypoints.length];
+        const mx = (p1.x + p2.x) / 2;
+        const my = (p1.y + p2.y) / 2;
+        ctx.quadraticCurveTo(p1.x, p1.y, mx, my);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+      // Draw dots for waypoints
+      clickedWaypoints.forEach((pt, idx) => {
+        ctx.fillStyle = idx === 0 ? '#00ff00' : '#ff0000';
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText(idx, pt.x + 12, pt.y + 4);
+      });
+    }
+  }
+}
 
 function initTemplateMode() {
   document.body.innerHTML = `
@@ -46,7 +135,7 @@ function initTemplateMode() {
 }
 
 socket.on('room-created', ({ code }) => {
-  if (isTemplateMode) return;
+  if (isTemplateMode || isEditMode) return;
   currentRoom = code;
   showScreen('screen-host-lobby');
   const badge = document.getElementById('display-room-code');
@@ -63,7 +152,7 @@ if (btnToggleAi) {
 }
 
 socket.on('update-lobby', ({ players, aiFill }) => {
-  if (isTemplateMode) return;
+  if (isTemplateMode || isEditMode) return;
   const grid = document.getElementById('host-player-grid');
   if (!grid) return;
   grid.innerHTML = '';
@@ -90,7 +179,7 @@ if (btnStartGame) {
 }
 
 function showScreen(screenId) {
-  if (isTemplateMode) return;
+  if (isTemplateMode || isEditMode) return;
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const target = document.getElementById(screenId);
   if (target) target.classList.add('active');
@@ -101,13 +190,13 @@ let hostCanvas, hostCtx, gameActive = false, trackIndex = 0;
 let latestPlayers = [], latestItems = [], latestItemBoxes = [], latestProjectiles = [], latestTime = 0, latestHazardPos = {x: 0, y: 0};
 
 socket.on('start-race-screen', ({ track }) => {
-  if (isTemplateMode) return;
+  if (isTemplateMode || isEditMode) return;
   showScreen('screen-host-race');
   initHostCanvas(track.id - 1);
 });
 
 socket.on('game-tick', ({ players, items, itemBoxes, projectiles, trackIdx, time, hazardPos }) => {
-  if (isTemplateMode) return;
+  if (isTemplateMode || isEditMode) return;
   latestPlayers = players;
   latestItems = items;
   latestItemBoxes = itemBoxes;
@@ -128,7 +217,7 @@ function initHostCanvas(tIdx) {
 }
 
 function hostLoop() {
-  if (!gameActive || isTemplateMode) return;
+  if (!gameActive || isTemplateMode || isEditMode) return;
 
   hostCtx.clearRect(0, 0, hostCanvas.width, hostCanvas.height);
 
@@ -192,7 +281,7 @@ function hostLoop() {
 }
 
 socket.on('race-podium', ({ results }) => {
-  if (isTemplateMode) return;
+  if (isTemplateMode || isEditMode) return;
   gameActive = false;
   showScreen('screen-host-podium');
   const list = document.getElementById('podium-results-list');
@@ -215,7 +304,7 @@ if (btnNextTrack) {
 }
 
 socket.on('cup-podium-screen', ({ standings }) => {
-  if (isTemplateMode) return;
+  if (isTemplateMode || isEditMode) return;
   showScreen('screen-cup-podium');
   const container = document.getElementById('cup-podium-container');
   if (container) {
@@ -232,7 +321,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('load', () => {
-  if (isTemplateMode) return;
+  if (isTemplateMode || isEditMode) return;
   const cog = document.createElement('button');
   cog.innerText = '⚙';
   cog.style.position = 'fixed';
