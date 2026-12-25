@@ -3,7 +3,9 @@ const socket = io();
 let currentRoom = null;
 const urlParams = new URLSearchParams(window.location.search);
 const isTemplateMode = urlParams.get('template') === '1';
-const isEditMode = urlParams.get('edit') === '1';
+const editParam = urlParams.get('edit');
+const isEditMode = editParam === '1' || editParam === '2' || editParam === '3';
+const editTrackIdx = isEditMode ? parseInt(editParam) - 1 : 0;
 
 window.addEventListener('load', () => {
   if (isEditMode) {
@@ -20,7 +22,8 @@ let clickedWaypoints = [];
 function initEditMode() {
   document.body.innerHTML = `
     <div style="position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-      <canvas id="edit-canvas" width="1920" height="1080" style="width: 90vw; height: auto; max-height: 75vh; border: 2px solid #00f5d4; cursor: crosshair;"></canvas>
+      <h2 style="color: #00f5d4; margin-bottom: 10px;">Waypoint Tracer - Track ${editTrackIdx + 1}</h2>
+      <canvas id="edit-canvas" width="1920" height="1080" style="width: 90vw; height: auto; max-height: 72vh; border: 2px solid #00f5d4; cursor: crosshair;"></canvas>
       <div style="margin-top: 15px; display: flex; gap: 15px;">
         <button id="btn-undo" class="btn" style="padding: 10px 20px; font-size: 1rem;">Undo Last Point</button>
         <button id="btn-copy" class="btn" style="padding: 10px 20px; font-size: 1rem; background: linear-gradient(135deg, #00f5d4, #7b2cbf);">Copy Waypoints JSON</button>
@@ -33,7 +36,7 @@ function initEditMode() {
   ctx.imageSmoothingEnabled = false;
 
   const bgImg = new Image();
-  bgImg.src = '/assets/track1_bg.png';
+  bgImg.src = `/assets/track${editTrackIdx + 1}_bg.png`;
   bgImg.onload = () => {
     redrawEditCanvas();
   };
@@ -56,7 +59,7 @@ function initEditMode() {
   document.getElementById('btn-copy').addEventListener('click', () => {
     const jsonStr = JSON.stringify(clickedWaypoints);
     navigator.clipboard.writeText(jsonStr).then(() => {
-      alert('Waypoints JSON copied to clipboard!');
+      alert(`Track ${editTrackIdx + 1} Waypoints JSON copied to clipboard!`);
     });
   });
 
@@ -70,7 +73,6 @@ function initEditMode() {
     }
 
     if (clickedWaypoints.length > 0) {
-      // Draw live road preview connecting clicked points
       ctx.strokeStyle = '#2b303a';
       ctx.lineWidth = 152;
       ctx.lineCap = 'round';
@@ -87,7 +89,6 @@ function initEditMode() {
       ctx.closePath();
       ctx.stroke();
 
-      // Draw dots for waypoints
       clickedWaypoints.forEach((pt, idx) => {
         ctx.fillStyle = idx === 0 ? '#00ff00' : '#ff0000';
         ctx.beginPath();
@@ -114,7 +115,7 @@ function initTemplateMode() {
   ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, 1920, 1080);
 
-  const pts = Tracks.TRACK_WAYPOINTS;
+  const pts = Tracks.getWaypoints(0);
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 168;
   ctx.lineCap = 'round';

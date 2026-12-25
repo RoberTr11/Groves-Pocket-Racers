@@ -1,7 +1,16 @@
 const Tracks = {
-  TRACK_WAYPOINTS: [
-    {"x":332,"y":887},{"x":378,"y":719},{"x":577,"y":532},{"x":785,"y":447},{"x":973,"y":438},{"x":1257,"y":476},{"x":1522,"y":546},{"x":1692,"y":678},{"x":1742,"y":818},{"x":1605,"y":938},{"x":1442,"y":974},{"x":1222,"y":849},{"x":1027,"y":733},{"x":912,"y":748},{"x":615,"y":940},{"x":438,"y":954}
+  TRACK_WAYPOINTS_LIST: [
+    // Track 1: Traced coordinates
+    [{"x":332,"y":887},{"x":378,"y":719},{"x":577,"y":532},{"x":785,"y":447},{"x":973,"y":438},{"x":1257,"y":476},{"x":1522,"y":546},{"x":1692,"y":678},{"x":1742,"y":818},{"x":1605,"y":938},{"x":1442,"y":974},{"x":1222,"y":849},{"x":1027,"y":733},{"x":912,"y":748},{"x":615,"y":940},{"x":438,"y":954}],
+    // Track 2: Initialized with smooth curve
+    [{"x":310,"y":840},{"x":360,"y":580},{"x":510,"y":340},{"x":750,"y":215},{"x":1000,"y":195},{"x":1300,"y":235},{"x":1600,"y":345},{"x":1750,"y":550},{"x":1750,"y":750},{"x":1600,"y":880},{"x":1400,"y":900},{"x":1180,"y":700},{"x":950,"y":510},{"x":780,"y":700},{"x":600,"y":885},{"x":420,"y":905}],
+    // Track 3: Initialized with smooth curve
+    [{"x":310,"y":840},{"x":360,"y":580},{"x":510,"y":340},{"x":750,"y":215},{"x":1000,"y":195},{"x":1300,"y":235},{"x":1600,"y":345},{"x":1750,"y":550},{"x":1750,"y":750},{"x":1600,"y":880},{"x":1400,"y":900},{"x":1180,"y":700},{"x":950,"y":510},{"x":780,"y":700},{"x":600,"y":885},{"x":420,"y":905}]
   ],
+
+  getWaypoints(trackIdx) {
+    return this.TRACK_WAYPOINTS_LIST[trackIdx] || this.TRACK_WAYPOINTS_LIST[0];
+  },
 
   trackImages: [null, null, null],
   kangarooSheet: null,
@@ -90,7 +99,7 @@ const Tracks = {
       ctx.fillRect(0, 0, width, height);
     }
 
-    const pts = this.TRACK_WAYPOINTS;
+    const pts = this.getWaypoints(trackIdx);
 
     function drawSmoothRoad(ctx, widthPx, strokeStyle) {
       ctx.strokeStyle = strokeStyle;
@@ -110,14 +119,36 @@ const Tracks = {
       ctx.stroke();
     }
 
-    // 1. Draw outer red-and-white racing kerbs (width: 192)
-    drawSmoothRoad(ctx, 192, '#ffffff');
+    // Themed 16-bit pixel-art road textures and kerbs tailored to each track
+    if (trackIdx === 0) {
+      // Track 1: Outback to Sydney — Red-and-white pixel kerbs & asphalt with pixel grit speckles
+      drawSmoothRoad(ctx, 192, '#ffffff');
+      drawSmoothRoad(ctx, 170, '#2c303a');
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      for (let i = 0; i < 150; i++) {
+        ctx.fillRect((i * 37) % width, (i * 73) % height, 3, 3);
+      }
+    } else if (trackIdx === 1) {
+      // Track 2: Deep Sea Trench — Glowing cyan-and-coral pixel edge kerbs & glass tunnel roadway
+      drawSmoothRoad(ctx, 192, '#00f5d4');
+      drawSmoothRoad(ctx, 170, 'rgba(14, 42, 72, 0.84)');
+      ctx.strokeStyle = 'rgba(0, 245, 212, 0.4)';
+      ctx.lineWidth = 4;
+      drawSmoothRoad(ctx, 150, 'rgba(0, 245, 212, 0.3)');
+    } else {
+      // Track 3: Moon Base — Gold-and-black NASA hazard-stripe kerbs & dark basalt rover track
+      drawSmoothRoad(ctx, 192, '#ffb703');
+      drawSmoothRoad(ctx, 170, '#222530');
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 180;
+      ctx.setLineDash([20, 20]);
+      drawSmoothRoad(ctx, 180, '#111');
+      ctx.setLineDash([]);
+      drawSmoothRoad(ctx, 170, '#222530');
+    }
 
-    // 2. Draw dark asphalt road on top (#2b303a, width: 170)
-    drawSmoothRoad(ctx, 170, '#2b303a');
-
-    // Center Dashed Yellow Line
-    ctx.strokeStyle = '#ffb703';
+    // Center Dashed Line (Gold for Track 1, Cyan for Track 2, White for Track 3)
+    ctx.strokeStyle = trackIdx === 0 ? '#ffb703' : (trackIdx === 1 ? '#00f5d4' : '#ffffff');
     ctx.lineWidth = 6;
     ctx.setLineDash([30, 30]);
     ctx.beginPath();

@@ -34,13 +34,16 @@ const CAR_STATS = {
 
 const AI_NAMES = ['Bot Stig', 'Turbo Tim', 'Nitro Ned', 'Speedy Sam', 'Flash Fran', 'Zoom Zoe', 'Racer Ray', 'Drift Dan'];
 
-const CHECKPOINTS = Tracks.TRACK_WAYPOINTS.filter((_, idx) => idx % 2 === 0).map(pt => ({
-  x: pt.x,
-  y: pt.y,
-  r: 220
-}));
-
 const ITEM_TYPES = ['Oil Slick', 'Marbles', 'Spring Boot', 'Boxing Glove'];
+
+function getCheckpoints(trackIdx) {
+  const waypoints = Tracks.getWaypoints(trackIdx);
+  return waypoints.filter((_, idx) => idx % 2 === 0).map(pt => ({
+    x: pt.x,
+    y: pt.y,
+    r: 220
+  }));
+}
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -77,8 +80,9 @@ io.on('connection', (socket) => {
       return socket.emit('join-error', 'Room not found!');
     }
     socket.join(room.code);
-    const p0 = Tracks.TRACK_WAYPOINTS[0];
-    const p1 = Tracks.TRACK_WAYPOINTS[1];
+    const waypoints = Tracks.getWaypoints(room.currentTrackIdx);
+    const p0 = waypoints[0];
+    const p1 = waypoints[1];
     const startAngle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
 
     room.players[socket.id] = {
@@ -220,6 +224,7 @@ function startRace(room) {
     if (room.players[id].isAi) delete room.players[id];
   });
 
+  const waypoints = Tracks.getWaypoints(room.currentTrackIdx);
   const humanKeys = Object.keys(room.players);
   if (room.aiFill) {
     const aiNeeded = Math.max(0, 8 - humanKeys.length);
@@ -232,8 +237,8 @@ function startRace(room) {
         nickname: AI_NAMES[i % AI_NAMES.length],
         carModel: randomCar,
         isAi: true,
-        x: Tracks.TRACK_WAYPOINTS[0].x,
-        y: Tracks.TRACK_WAYPOINTS[0].y,
+        x: waypoints[0].x,
+        y: waypoints[0].y,
         vx: 0,
         vy: 0,
         angle: 0,
@@ -257,8 +262,8 @@ function startRace(room) {
     }
   }
 
-  const p0 = Tracks.TRACK_WAYPOINTS[0];
-  const p1 = Tracks.TRACK_WAYPOINTS[1];
+  const p0 = waypoints[0];
+  const p1 = waypoints[1];
   const startAngle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
   const perpAngle = startAngle + Math.PI / 2;
 
@@ -287,11 +292,11 @@ function startRace(room) {
   }
 
   room.itemBoxes = [
-    {x: Tracks.TRACK_WAYPOINTS[2].x, y: Tracks.TRACK_WAYPOINTS[2].y, active: true, respawn: 0},
-    {x: Tracks.TRACK_WAYPOINTS[5].x, y: Tracks.TRACK_WAYPOINTS[5].y, active: true, respawn: 0},
-    {x: Tracks.TRACK_WAYPOINTS[8].x, y: Tracks.TRACK_WAYPOINTS[8].y, active: true, respawn: 0},
-    {x: Tracks.TRACK_WAYPOINTS[11].x, y: Tracks.TRACK_WAYPOINTS[11].y, active: true, respawn: 0},
-    {x: Tracks.TRACK_WAYPOINTS[14].x, y: Tracks.TRACK_WAYPOINTS[14].y, active: true, respawn: 0}
+    {x: waypoints[2].x, y: waypoints[2].y, active: true, respawn: 0},
+    {x: waypoints[5].x, y: waypoints[5].y, active: true, respawn: 0},
+    {x: waypoints[8].x, y: waypoints[8].y, active: true, respawn: 0},
+    {x: waypoints[11].x, y: waypoints[11].y, active: true, respawn: 0},
+    {x: waypoints[14].x, y: waypoints[14].y, active: true, respawn: 0}
   ];
 
   io.to(room.code).emit('start-race-screen', {
@@ -327,7 +332,6 @@ function useItem(room, player) {
       });
     }
   } else if (type === 'Spring Boot') {
-    // Balanced boot range: speed 19, life 16 frames (~0.5s)
     room.projectiles.push({
       type: 'boot',
       x: player.x,
@@ -352,8 +356,8 @@ function useItem(room, player) {
   }
 }
 
-function getTrackDistanceAndProjection(x, y) {
-  const pts = Tracks.TRACK_WAYPOINTS;
+function getTrackDistanceAndProjection(x, y, trackIdx) {
+  const pts = Tracks.getWaypoints(trackIdx);
   let minDst = 999999;
   let nearestX = pts[0].x;
   let nearestY = pts[0].y;
@@ -389,23 +393,19 @@ function getSegmentProjection(x, y, x1, y1, x2, y2) {
   return { dst: Math.hypot(x - xx, y - yy), x: xx, y: yy };
 }
 
-// Compute slower multi-point patrol loop position for hazards (~40% speed)
 function getHazardPosition(trackIdx, time) {
-  const pts = Tracks.TRACK_WAYPOINTS;
+  const pts = Tracks.getWaypoints(trackIdx);
   if (trackIdx === 0) {
-    // Kangaroo figure-8 patrol along smooth segment
     const t = (time * 0.4) % (Math.PI * 2);
     const px = pts[3].x + Math.sin(t) * 250;
     const py = pts[3].y + Math.sin(t * 2) * 120;
     return { x: px, y: py };
   } else if (trackIdx === 1) {
-    // Crab scuttling back and forth along diagonal coral crossing
     const t = (time * 0.35) % (Math.PI * 2);
     const px = pts[7].x + Math.cos(t) * 320;
     const py = pts[7].y + Math.sin(t) * 150;
     return { x: px, y: py };
   } else {
-    // Moon Alien patrol along ridge
     const t = (time * 0.3) % (Math.PI * 2);
     const px = pts[12].x + Math.sin(t) * 280;
     const py = pts[12].y + Math.cos(t * 2) * 90;
@@ -421,7 +421,6 @@ setInterval(() => {
     const room = rooms[code];
     if (room.state !== 'racing') continue;
 
-    // Decrement invulnTimer if active
     for (const id in room.players) {
       const p = room.players[id];
       if (p.invulnTimer > 0) p.invulnTimer--;
@@ -431,7 +430,7 @@ setInterval(() => {
     for (const id in room.players) {
       const p = room.players[id];
       if (p.isAi && p.spinTimer <= 0) {
-        const waypoints = Tracks.TRACK_WAYPOINTS;
+        const waypoints = Tracks.getWaypoints(room.currentTrackIdx);
         const targetPt = waypoints[p.aiWaypointIdx % waypoints.length];
         
         if (Math.hypot(targetPt.x - p.x, targetPt.y - p.y) < 110) {
@@ -456,7 +455,7 @@ setInterval(() => {
       if (p.spinTimer > 0) {
         p.spinTimer--;
         if (p.spinTimer === 0) {
-          p.invulnTimer = 75; // ~2.5 seconds of post-spin grace immunity
+          p.invulnTimer = 75;
         }
         p.angle += 0.45;
         p.speed *= 0.88;
@@ -464,7 +463,7 @@ setInterval(() => {
         p.y += p.vy;
 
         const roadHalfWidth = 85;
-        const proj = getTrackDistanceAndProjection(p.x, p.y);
+        const proj = getTrackDistanceAndProjection(p.x, p.y, room.currentTrackIdx);
         if (proj.dst > roadHalfWidth + 55) {
           const maxAllowed = roadHalfWidth + 50;
           const angleToCenter = Math.atan2(proj.ny - p.y, proj.nx - p.x);
@@ -489,7 +488,7 @@ setInterval(() => {
       let targetSpeed = (p.gas || p.autoGas) ? stats.topSpeed : 0;
 
       if (p.isAi) {
-        const waypoints = Tracks.TRACK_WAYPOINTS;
+        const waypoints = Tracks.getWaypoints(room.currentTrackIdx);
         const targetPt = waypoints[p.aiWaypointIdx % waypoints.length];
         const targetAngle = Math.atan2(targetPt.y - p.y, targetPt.x - p.x);
         let diff = targetAngle - p.angle;
@@ -501,7 +500,7 @@ setInterval(() => {
       }
 
       const roadHalfWidth = 85;
-      const proj = getTrackDistanceAndProjection(p.x, p.y);
+      const proj = getTrackDistanceAndProjection(p.x, p.y, room.currentTrackIdx);
       const trackDist = proj.dst;
 
       if (trackDist <= roadHalfWidth) {
@@ -543,11 +542,12 @@ setInterval(() => {
       p.y += p.vy;
 
       // Checkpoints & Laps
-      const cp = CHECKPOINTS[p.checkpoint % CHECKPOINTS.length];
+      const checkpoints = getCheckpoints(room.currentTrackIdx);
+      const cp = checkpoints[p.checkpoint % checkpoints.length];
       const distToCp = Math.hypot(cp.x - p.x, cp.y - p.y);
       if (distToCp < cp.r) {
         p.checkpoint++;
-        if (p.checkpoint % CHECKPOINTS.length === 0) {
+        if (p.checkpoint % checkpoints.length === 0) {
           if (p.lap < TRACKS[room.currentTrackIdx].laps) {
             p.lap++;
           } else if (!p.finishTime) {
@@ -561,7 +561,7 @@ setInterval(() => {
         }
       }
 
-      p.distance = (p.lap * CHECKPOINTS.length + p.checkpoint) * 1000 - distToCp;
+      p.distance = (p.lap * checkpoints.length + p.checkpoint) * 1000 - distToCp;
 
       const humans = Object.values(room.players).filter(pl => !pl.isAi);
       const allHumansFinished = humans.length > 0 && humans.every(pl => pl.finishTime !== null);
@@ -590,7 +590,7 @@ setInterval(() => {
         }
       });
 
-      // Item drops collection & automatic decay
+      // Item drops collection
       room.items.forEach((item, idx) => {
         if (item.expiresAt && Date.now() > item.expiresAt) {
           room.items.splice(idx, 1);
@@ -653,7 +653,7 @@ setInterval(() => {
       }
     });
 
-    // Track Hazards Physical Collision (with invulnerability grace check)
+    // Track Hazards Physical Collision
     const hazardPos = getHazardPosition(room.currentTrackIdx, time);
     for (const id in room.players) {
       const p = room.players[id];
