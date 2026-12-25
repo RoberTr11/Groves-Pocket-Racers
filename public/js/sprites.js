@@ -104,10 +104,17 @@ const Sprites = {
       ctx.ellipse(0, 0, 36, 22, 0, 0, Math.PI * 2);
       ctx.fill();
     } else if (type === 'marble') {
-      ctx.fillStyle = '#00ffff';
-      ctx.beginPath();
-      ctx.arc(0, 0, 8, 0, Math.PI * 2);
-      ctx.fill();
+      // Visible multi-colored glossy spheres with dark outlines (r: 14)
+      const colors = ['#00ffff', '#ff00ff', '#ffff00', '#00ff00', '#ff4500'];
+      for (let i = -12; i <= 12; i += 6) {
+        ctx.fillStyle = colors[Math.abs(i) % colors.length];
+        ctx.beginPath();
+        ctx.arc(i, Math.sin(i * 0.5) * 4, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#111';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
     } else if (type === 'box') {
       ctx.fillStyle = '#ffd700';
       ctx.fillRect(-18, -18, 36, 36);

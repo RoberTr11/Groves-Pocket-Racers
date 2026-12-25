@@ -34,7 +34,6 @@ const CAR_STATS = {
 
 const AI_NAMES = ['Bot Stig', 'Turbo Tim', 'Nitro Ned', 'Speedy Sam', 'Flash Fran', 'Zoom Zoe', 'Racer Ray', 'Drift Dan'];
 
-// Checkpoints derived directly from shared TRACK_WAYPOINTS
 const CHECKPOINTS = Tracks.TRACK_WAYPOINTS.filter((_, idx) => idx % 2 === 0).map(pt => ({
   x: pt.x,
   y: pt.y,
@@ -78,16 +77,20 @@ io.on('connection', (socket) => {
       return socket.emit('join-error', 'Room not found!');
     }
     socket.join(room.code);
+    const p0 = Tracks.TRACK_WAYPOINTS[0];
+    const p1 = Tracks.TRACK_WAYPOINTS[1];
+    const startAngle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+
     room.players[socket.id] = {
       id: socket.id,
       nickname: (nickname || 'Racer').substring(0, 12),
       carModel: CAR_STATS[carModel] ? carModel : 'Plumber Bro',
       isAi: false,
-      x: Tracks.TRACK_WAYPOINTS[0].x + Math.random() * 30,
-      y: Tracks.TRACK_WAYPOINTS[0].y + Math.random() * 30,
+      x: p0.x,
+      y: p0.y,
       vx: 0,
       vy: 0,
-      angle: 0,
+      angle: startAngle,
       speed: 0,
       steer: 0,
       gas: false,
@@ -227,8 +230,8 @@ function startRace(room) {
         nickname: AI_NAMES[i % AI_NAMES.length],
         carModel: randomCar,
         isAi: true,
-        x: Tracks.TRACK_WAYPOINTS[0].x + 40,
-        y: Tracks.TRACK_WAYPOINTS[0].y + i * 35,
+        x: Tracks.TRACK_WAYPOINTS[0].x,
+        y: Tracks.TRACK_WAYPOINTS[0].y,
         vx: 0,
         vy: 0,
         angle: 0,
@@ -250,14 +253,22 @@ function startRace(room) {
     }
   }
 
+  const p0 = Tracks.TRACK_WAYPOINTS[0];
+  const p1 = Tracks.TRACK_WAYPOINTS[1];
+  const startAngle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+  const perpAngle = startAngle + Math.PI / 2;
+
   let idx = 0;
   for (const id in room.players) {
     const p = room.players[id];
-    p.x = Tracks.TRACK_WAYPOINTS[0].x + (idx % 2) * 50;
-    p.y = Tracks.TRACK_WAYPOINTS[0].y + Math.floor(idx / 2) * 45;
+    const offset = ((idx % 2) === 0 ? 1 : -1) * 28;
+    const rowBack = Math.floor(idx / 2) * 50;
+
+    p.x = p0.x - Math.cos(startAngle) * rowBack + Math.cos(perpAngle) * offset;
+    p.y = p0.y - Math.sin(startAngle) * rowBack + Math.sin(perpAngle) * offset;
     p.vx = 0;
     p.vy = 0;
-    p.angle = 0;
+    p.angle = startAngle;
     p.speed = 0;
     p.lap = 1;
     p.checkpoint = 0;
@@ -306,7 +317,6 @@ function useItem(room, player) {
       });
     }
   } else if (type === 'Spring Boot') {
-    // Spring Boot: launch visible spring boot kick effect (range: 260px) that shoves rival car sideways
     for (const id in room.players) {
       if (id === player.id) continue;
       const other = room.players[id];
@@ -331,12 +341,13 @@ function useItem(room, player) {
   }
 }
 
-// Exact distance and nearest point projection on TRACK_WAYPOINTS
+// Track projection returning distance, nearest point, and segment tangent angle
 function getTrackDistanceAndProjection(x, y) {
   const pts = Tracks.TRACK_WAYPOINTS;
   let minDst = 999999;
   let nearestX = pts[0].x;
   let nearestY = pts[0].y;
+  let tangentAngle = 0;
 
   for (let i = 0; i < pts.length; i++) {
     const p1 = pts[i];
@@ -346,9 +357,10 @@ function getTrackDistanceAndProjection(x, y) {
       minDst = proj.dst;
       nearestX = proj.x;
       nearestY = proj.y;
+      tangentAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
     }
   }
-  return { dst: minDst, nx: nearestX, ny: nearestY };
+  return { dst: minDst, nx: nearestX, ny: nearestY, tangentAngle };
 }
 
 function getSegmentProjection(x, y, x1, y1, x2, y2) {
@@ -375,15 +387,26 @@ setInterval(() => {
     const room = rooms[code];
     if (room.state !== 'racing') continue;
 
-    // AI steering
+    // AI steering with lookahead along waypoints & tangent alignment
     for (const id in room.players) {
       const p = room.players[id];
       if (p.isAi && p.spinTimer <= 0) {
-        const cp = CHECKPOINTS[p.checkpoint % CHECKPOINTS.length];
-        const targetAngle = Math.atan2(cp.y - p.y, cp.x - p.x);
+        const waypoints = Tracks.TRACK_WAYPOINTS;
+        const targetWaypoint = waypoints[(p.checkpoint + 2) % waypoints.length];
+        const targetAngle = Math.atan2(targetWaypoint.y - p.y, targetWaypoint.x - p.x);
         let diff = targetAngle - p.angle;
         while (diff < -Math.PI) diff += Math.PI * 2;
         while (diff > Math.PI) diff -= Math.PI * 2;
+
+        const proj = getTrackDistanceAndProjection(p.x, p.y);
+        if (proj.dst > 72 * 0.7) {
+          // Blend toward tangent angle to prevent wall hugging
+          let tanDiff = proj.tangentAngle - p.angle;
+          while (tanDiff < -Math.PI) tanDiff += Math.PI * 2;
+          while (tanDiff > Math.PI) tanDiff -= Math.PI * 2;
+          diff = diff * 0.6 + tanDiff * 0.4;
+        }
+
         p.steer = diff > 0.08 ? 1 : (diff < -0.08 ? -1 : 0);
         p.gas = true;
       }
@@ -414,28 +437,29 @@ setInterval(() => {
 
       let targetSpeed = (p.gas || p.autoGas) ? stats.topSpeed : 0;
 
-      // Track boundaries & alignment with visible road (roadHalfWidth = 72)
       const roadHalfWidth = 72;
       const proj = getTrackDistanceAndProjection(p.x, p.y);
       const trackDist = proj.dst;
 
       if (trackDist <= roadHalfWidth) {
-        // Normal Asphalt
         if (room.currentTrackIdx === 0) targetSpeed *= 0.92;
         else if (room.currentTrackIdx === 1) targetSpeed *= 0.96;
         else if (room.currentTrackIdx === 2) targetSpeed *= 1.15;
       } else if (trackDist <= roadHalfWidth + 55) {
-        // Off-road shoulder: speed reduced by 35%
         targetSpeed *= 0.65;
       } else {
-        // Hard Guardrail Wall Clamp & Velocity Reflection (Can NEVER escape outside track)
+        // Wall sliding along tangent angle instead of bouncing backward
         const maxAllowed = roadHalfWidth + 50;
         const angleToCenter = Math.atan2(proj.ny - p.y, proj.nx - p.x);
         p.x = proj.nx - Math.cos(angleToCenter) * maxAllowed;
         p.y = proj.ny - Math.sin(angleToCenter) * maxAllowed;
-        p.vx *= -0.5;
-        p.vy *= -0.5;
-        targetSpeed *= 0.2;
+        
+        // Smoothly align velocity along tangent angle
+        const currentSpeed = Math.hypot(p.vx, p.vy);
+        p.vx = Math.cos(proj.tangentAngle) * currentSpeed * 0.8;
+        p.vy = Math.sin(proj.tangentAngle) * currentSpeed * 0.8;
+        p.angle = proj.tangentAngle;
+        targetSpeed *= 0.4;
       }
 
       if (p.drift) {
@@ -457,34 +481,42 @@ setInterval(() => {
       p.x += p.vx;
       p.y += p.vy;
 
-      // Checkpoints & Laps
+      // Checkpoints & 3-Lap Cap
       const cp = CHECKPOINTS[p.checkpoint % CHECKPOINTS.length];
       const distToCp = Math.hypot(cp.x - p.x, cp.y - p.y);
       if (distToCp < cp.r) {
         p.checkpoint++;
         if (p.checkpoint % CHECKPOINTS.length === 0) {
-          p.lap++;
-          if (p.lap > TRACKS[room.currentTrackIdx].laps && !p.finishTime) {
+          if (p.lap < TRACKS[room.currentTrackIdx].laps) {
+            p.lap++;
+          } else if (!p.finishTime) {
+            p.lap = TRACKS[room.currentTrackIdx].laps;
             p.finishTime = Date.now();
             room.raceResults.push(p);
             const rank = room.raceResults.length;
             const ptsTable = [15, 12, 10, 8, 6, 5, 4, 3, 2, 1];
             room.cupScores[p.id] = (room.cupScores[p.id] || 0) + (ptsTable[rank - 1] || 1);
-
-            if (Object.values(room.players).every(pl => pl.finishTime !== null)) {
-              room.state = 'podium';
-              io.to(room.code).emit('race-podium', {
-                results: room.raceResults.map(r => ({ name: r.nickname, car: r.carModel, time: r.finishTime })),
-                cupScores: room.cupScores,
-                players: room.players,
-                trackIdx: room.currentTrackIdx
-              });
-            }
           }
         }
       }
 
       p.distance = (p.lap * CHECKPOINTS.length + p.checkpoint) * 1000 - distToCp;
+
+      // Check if all human players finished (or within 8s of 1st human finishing)
+      const humans = Object.values(room.players).filter(pl => !pl.isAi);
+      const allHumansFinished = humans.length > 0 && humans.every(pl => pl.finishTime !== null);
+      const firstHumanFinished = humans.find(pl => pl.finishTime !== null);
+      const timeoutReached = firstHumanFinished && (Date.now() - firstHumanFinished.finishTime > 8000);
+
+      if ((allHumansFinished || timeoutReached) && room.state === 'racing') {
+        room.state = 'podium';
+        io.to(room.code).emit('race-podium', {
+          results: room.raceResults.map(r => ({ name: r.nickname, car: r.carModel, time: r.finishTime })),
+          cupScores: room.cupScores,
+          players: room.players,
+          trackIdx: room.currentTrackIdx
+        });
+      }
 
       // Item boxes collection
       room.itemBoxes.forEach(box => {
@@ -498,23 +530,21 @@ setInterval(() => {
         }
       });
 
-      // Item drops collection
+      // Item drops collection (Marbles cut speed by 50% + 1.5s wobble)
       room.items.forEach((item, idx) => {
         if (Math.hypot(item.x - p.x, item.y - p.y) < item.r + 15) {
-          if (item.type === 'oil') {
-            const isDropper = item.ownerId === p.id;
-            const age = Date.now() - (item.dropTime || 0);
-            if (!isDropper || age > 1000) {
+          const isDropper = item.ownerId === p.id;
+          const age = Date.now() - (item.dropTime || 0);
+          if (!isDropper || age > 1000) {
+            if (item.type === 'oil') {
               p.spinTimer = 50;
               p.vx *= -0.4;
               p.vy *= -0.4;
               room.items.splice(idx, 1);
-            }
-          } else if (item.type === 'marble') {
-            const isDropper = item.ownerId === p.id;
-            const age = Date.now() - (item.dropTime || 0);
-            if (!isDropper || age > 1000) {
-              p.wobbleTimer = 60;
+            } else if (item.type === 'marble') {
+              p.speed *= 0.45;
+              p.spinTimer = 35;
+              p.wobbleTimer = 45;
               room.items.splice(idx, 1);
             }
           }
@@ -550,7 +580,7 @@ setInterval(() => {
       }
     });
 
-    // Track Hazards Physical Collision (Kangaroos, Crabs, Alien Lasers spin out racers)
+    // Track Hazards Physical Collision
     for (const id in room.players) {
       const p = room.players[id];
       if (room.currentTrackIdx === 0) {
