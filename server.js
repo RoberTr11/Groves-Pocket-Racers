@@ -393,6 +393,7 @@ function getSegmentProjection(x, y, x1, y1, x2, y2) {
   return { dst: Math.hypot(x - xx, y - yy), x: xx, y: yy };
 }
 
+// Anchor Moon Alien on-track for Track 3 (indices 11-14 near lander/astronaut)
 function getHazardPosition(trackIdx, time) {
   const pts = Tracks.getWaypoints(trackIdx);
   if (trackIdx === 0) {
@@ -406,9 +407,12 @@ function getHazardPosition(trackIdx, time) {
     const py = pts[7].y + Math.sin(t) * 150;
     return { x: px, y: py };
   } else {
-    const t = (time * 0.3) % (Math.PI * 2);
-    const px = pts[12].x + Math.sin(t) * 280;
-    const py = pts[12].y + Math.cos(t * 2) * 90;
+    // Track 3: Anchor Moon Alien along waypoints 11 to 14 near the astronaut/lander
+    const w1 = pts[11] || pts[0];
+    const w2 = pts[14] || pts[3];
+    const progress = (Math.sin(time * 1.5) + 1) / 2; // 0 to 1 back and forth
+    const px = w1.x + (w2.x - w1.x) * progress;
+    const py = w1.y + (w2.y - w1.y) * progress;
     return { x: px, y: py };
   }
 }
