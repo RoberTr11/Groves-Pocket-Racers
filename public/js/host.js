@@ -146,6 +146,12 @@ function hostLoop() {
   latestProjectiles.forEach(proj => {
     if (proj.type === 'boot') {
       Sprites.drawItem(hostCtx, 'boot', proj.x, proj.y);
+    } else if (proj.type === 'glove' || proj.type === 'Boxing Glove') {
+      hostCtx.save();
+      hostCtx.translate(proj.x, proj.y);
+      hostCtx.rotate(Math.atan2(proj.vy, proj.vx));
+      Sprites.drawItem(hostCtx, 'Boxing Glove', 0, 0);
+      hostCtx.restore();
     } else {
       hostCtx.fillStyle = '#ff0000';
       hostCtx.beginPath();
@@ -155,7 +161,6 @@ function hostLoop() {
   });
 
   latestPlayers.forEach(p => {
-    // 1. Translate hostCtx to each car's (p.x, p.y)
     hostCtx.save();
     hostCtx.translate(p.x, p.y);
     Sprites.drawCar(hostCtx, p.carModel, '#ff3333', p.angle, p.speed, p.spinTimer > 0, p.driftCharge, p.invulnTimer);
@@ -220,7 +225,6 @@ socket.on('cup-podium-screen', ({ standings }) => {
   }
 });
 
-// 4. Hidden Debug Menu toggled by pressing D or clicking tiny ⚙ button in bottom-left corner
 window.addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() === 'd') {
     toggleDebugMenu();
@@ -228,6 +232,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('load', () => {
+  if (isTemplateMode) return;
   const cog = document.createElement('button');
   cog.innerText = '⚙';
   cog.style.position = 'fixed';

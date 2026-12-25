@@ -1,9 +1,9 @@
 const Tracks = {
   TRACK_WAYPOINTS: [
-    {x: 310, y: 840}, {x: 360, y: 580}, {x: 510, y: 340}, {x: 750, y: 215},
-    {x: 1000, y: 195}, {x: 1300, y: 235}, {x: 1600, y: 345}, {x: 1750, y: 550},
-    {x: 1750, y: 750}, {x: 1600, y: 880}, {x: 1400, y: 900}, {x: 1180, y: 700},
-    {x: 950, y: 510}, {x: 780, y: 700}, {x: 600, y: 885}, {x: 420, y: 905}
+    {x: 310, y: 830}, {x: 355, y: 560}, {x: 500, y: 310}, {x: 740, y: 195},
+    {x: 1000, y: 185}, {x: 1300, y: 225}, {x: 1590, y: 340}, {x: 1745, y: 550},
+    {x: 1745, y: 745}, {x: 1590, y: 870}, {x: 1390, y: 875}, {x: 1180, y: 610},
+    {x: 960, y: 415}, {x: 750, y: 610}, {x: 580, y: 865}, {x: 415, y: 885}
   ],
 
   trackImages: [null, null, null],
@@ -31,8 +31,11 @@ const Tracks = {
       const g = data[i + 1];
       const b = data[i + 2];
 
-      if (r > 185 && b > 185 && g < 95) {
+      const dist = Math.hypot(r - 220, g - 30, b - 180);
+      if (dist < 105) {
         data[i + 3] = 0;
+      } else if (dist < 130) {
+        data[i + 3] = 90;
       }
     }
 
@@ -51,17 +54,29 @@ const Tracks = {
     if (!this.kangarooSheet) {
       this.kangarooSheet = new Image();
       this.kangarooSheet.src = '/assets/kangaroo_sheet.png';
-      this.kangarooSheet.onload = () => { this.cleanedKangaroo = this.cleanMagentaSprite(this.kangarooSheet); };
+      if (this.kangarooSheet.complete && this.kangarooSheet.naturalWidth > 0) {
+        this.cleanedKangaroo = this.cleanMagentaSprite(this.kangarooSheet);
+      } else {
+        this.kangarooSheet.onload = () => { this.cleanedKangaroo = this.cleanMagentaSprite(this.kangarooSheet); };
+      }
     }
     if (!this.crabSheet) {
       this.crabSheet = new Image();
       this.crabSheet.src = '/assets/crab_sheet.png';
-      this.crabSheet.onload = () => { this.cleanedCrab = this.cleanMagentaSprite(this.crabSheet); };
+      if (this.crabSheet.complete && this.crabSheet.naturalWidth > 0) {
+        this.cleanedCrab = this.cleanMagentaSprite(this.crabSheet);
+      } else {
+        this.crabSheet.onload = () => { this.cleanedCrab = this.cleanMagentaSprite(this.crabSheet); };
+      }
     }
     if (!this.alienSheet) {
       this.alienSheet = new Image();
       this.alienSheet.src = '/assets/alien_sheet.png';
-      this.alienSheet.onload = () => { this.cleanedAlien = this.cleanMagentaSprite(this.alienSheet); };
+      if (this.alienSheet.complete && this.alienSheet.naturalWidth > 0) {
+        this.cleanedAlien = this.cleanMagentaSprite(this.alienSheet);
+      } else {
+        this.alienSheet.onload = () => { this.cleanedAlien = this.cleanMagentaSprite(this.alienSheet); };
+      }
     }
   },
 
@@ -78,33 +93,47 @@ const Tracks = {
       ctx.fillRect(0, 0, width, height);
     }
 
-    // Red-and-White Racing Kerbs (width: 164)
     const pts = this.TRACK_WAYPOINTS;
-    ctx.strokeStyle = '#ff0000';
-    ctx.lineWidth = 164;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.closePath();
-    ctx.stroke();
 
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 164;
-    ctx.setLineDash([25, 25]);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    // Helper to draw smooth Catmull-Rom / quadratic curve through waypoints
+    function drawSmoothRoad(ctx, widthPx, strokeStyle) {
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = widthPx;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 0; i < pts.length; i++) {
+        const p1 = pts[i];
+        const p2 = pts[(i + 1) % pts.length];
+        const mx = (p1.x + p2.x) / 2;
+        const my = (p1.y + p2.y) / 2;
+        ctx.quadraticCurveTo(p1.x, p1.y, mx, my);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
 
-    // Dark Asphalt Road on top (#2b303a, width: 144)
-    ctx.strokeStyle = '#2b303a';
-    ctx.lineWidth = 144;
-    ctx.stroke();
+    // 1. Draw smooth outer white/red kerb (width: 172)
+    drawSmoothRoad(ctx, 172, '#ffffff');
 
-    // Center Dashed Line
+    // 2. Draw smooth dark asphalt road (width: 152)
+    drawSmoothRoad(ctx, 152, '#2b303a');
+
+    // Center Dashed Yellow Line
     ctx.strokeStyle = '#ffb703';
     ctx.lineWidth = 6;
     ctx.setLineDash([30, 30]);
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 0; i < pts.length; i++) {
+      const p1 = pts[i];
+      const p2 = pts[(i + 1) % pts.length];
+      const mx = (p1.x + p2.x) / 2;
+      const my = (p1.y + p2.y) / 2;
+      ctx.quadraticCurveTo(p1.x, p1.y, mx, my);
+    }
+    ctx.closePath();
     ctx.stroke();
     ctx.setLineDash([]);
 
@@ -115,9 +144,9 @@ const Tracks = {
     ctx.translate(p0.x, p0.y);
     ctx.rotate(angle);
     ctx.fillStyle = '#fff';
-    ctx.fillRect(-72, -10, 144, 20);
+    ctx.fillRect(-76, -10, 152, 20);
     ctx.fillStyle = '#111';
-    for (let i = -72; i < 72; i += 20) {
+    for (let i = -76; i < 76; i += 20) {
       if ((i / 20) % 2 === 0) ctx.fillRect(i, -10, 20, 20);
     }
     ctx.restore();

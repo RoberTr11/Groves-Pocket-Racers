@@ -21,9 +21,12 @@ const Sprites = {
       const g = data[i + 1];
       const b = data[i + 2];
 
-      // Strict magenta detection so warm car/item colors are never erased
-      if (r > 185 && b > 185 && g < 95) {
-        data[i + 3] = 0; // set alpha to 0
+      // Euclidean color distance from Bing's magenta background
+      const dist = Math.hypot(r - 220, g - 30, b - 180);
+      if (dist < 105) {
+        data[i + 3] = 0;
+      } else if (dist < 130) {
+        data[i + 3] = 90; // smooth edge cleanup
       }
     }
 
@@ -35,16 +38,24 @@ const Sprites = {
     if (!this.sheet) {
       this.sheet = new Image();
       this.sheet.src = '/assets/cars_sheet.png';
-      this.sheet.onload = () => {
+      if (this.sheet.complete && this.sheet.naturalWidth > 0) {
         this.cleanedSheet = this.cleanMagentaSprite(this.sheet);
-      };
+      } else {
+        this.sheet.onload = () => {
+          this.cleanedSheet = this.cleanMagentaSprite(this.sheet);
+        };
+      }
     }
     if (!this.itemsSheet) {
       this.itemsSheet = new Image();
       this.itemsSheet.src = '/assets/items_sheet.png';
-      this.itemsSheet.onload = () => {
+      if (this.itemsSheet.complete && this.itemsSheet.naturalWidth > 0) {
         this.cleanedItemsSheet = this.cleanMagentaSprite(this.itemsSheet);
-      };
+      } else {
+        this.itemsSheet.onload = () => {
+          this.cleanedItemsSheet = this.cleanMagentaSprite(this.itemsSheet);
+        };
+      }
     }
   },
 
@@ -78,12 +89,13 @@ const Sprites = {
     const cellH = sheetH / 2;
 
     const facingLeft = Math.cos(angle) < 0;
-    const tilt = Math.sin(angle) * 0.2;
 
-    ctx.rotate(angle + tilt);
+    // Keep 3/4 isometric cars upright: mirror horizontally if facing left, and apply subtle vertical pitch tilt
     if (facingLeft) {
       ctx.scale(-1, 1);
     }
+    const pitchTilt = Math.sin(angle) * (facingLeft ? -0.22 : 0.22);
+    ctx.rotate(pitchTilt);
 
     if (isSpinning) {
       ctx.rotate(Math.random() * Math.PI * 2);
@@ -129,7 +141,8 @@ const Sprites = {
       'Spring Boot': 3,
       'Boxing Glove': 4,
       'boot': 3,
-      'oil': 1
+      'oil': 1,
+      'glove': 4
     };
 
     const idx = itemMap[type] !== undefined ? itemMap[type] : 0;
