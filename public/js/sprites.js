@@ -104,7 +104,6 @@ const Sprites = {
       ctx.ellipse(0, 0, 36, 22, 0, 0, Math.PI * 2);
       ctx.fill();
     } else if (type === 'marble') {
-      // Visible multi-colored glossy spheres with dark outlines (r: 14)
       const colors = ['#00ffff', '#ff00ff', '#ffff00', '#00ff00', '#ff4500'];
       for (let i = -12; i <= 12; i += 6) {
         ctx.fillStyle = colors[Math.abs(i) % colors.length];
@@ -115,6 +114,25 @@ const Sprites = {
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
+    } else if (type === 'boot') {
+      // Large, unmistakable brown/gold kicking boot with motion lines
+      ctx.fillStyle = '#8b4513';
+      ctx.beginPath();
+      ctx.moveTo(-16, -10);
+      ctx.lineTo(12, -10);
+      ctx.lineTo(24, 10);
+      ctx.lineTo(-20, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(-10, 4, 28, 8); // boot sole / toe
+      // Motion lines
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-25, 0);
+      ctx.lineTo(-35, 0);
+      ctx.stroke();
     } else if (type === 'box') {
       ctx.fillStyle = '#ffd700';
       ctx.fillRect(-18, -18, 36, 36);

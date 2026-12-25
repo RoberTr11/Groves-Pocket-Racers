@@ -104,7 +104,8 @@ io.on('connection', (socket) => {
       distance: 0,
       finishTime: null,
       spinTimer: 0,
-      wobbleTimer: 0
+      wobbleTimer: 0,
+      aiWaypointIdx: 1
     };
     socket.roomCode = room.code;
     
@@ -248,7 +249,8 @@ function startRace(room) {
         distance: 0,
         finishTime: null,
         spinTimer: 0,
-        wobbleTimer: 0
+        wobbleTimer: 0,
+        aiWaypointIdx: 1
       };
     }
   }
@@ -276,6 +278,7 @@ function startRace(room) {
     p.finishTime = null;
     p.spinTimer = 0;
     p.wobbleTimer = 0;
+    p.aiWaypointIdx = 1;
     p.item = null;
     idx++;
   }
@@ -317,19 +320,20 @@ function useItem(room, player) {
       });
     }
   } else if (type === 'Spring Boot') {
-    for (const id in room.players) {
-      if (id === player.id) continue;
-      const other = room.players[id];
-      const dist = Math.hypot(other.x - player.x, other.y - player.y);
-      if (dist < 260) {
-        const perpAngle = player.angle + Math.PI / 2;
-        other.vx += Math.cos(perpAngle) * 25;
-        other.vy += Math.sin(perpAngle) * 25;
-        other.spinTimer = 50;
-      }
-    }
+    // Spawn a visible 'boot' projectile/shockwave in room.projectiles moving forward/sideways at speed 24 for 25 frames with wide 75px hit radius
+    room.projectiles.push({
+      type: 'boot',
+      x: player.x,
+      y: player.y,
+      vx: Math.cos(player.angle) * 24,
+      vy: Math.sin(player.angle) * 24,
+      ownerId: player.id,
+      r: 75,
+      life: 25
+    });
   } else if (type === 'Boxing Glove') {
     room.projectiles.push({
+      type: 'glove',
       x: player.x,
       y: player.y,
       vx: Math.cos(player.angle) * 20,
@@ -341,7 +345,6 @@ function useItem(room, player) {
   }
 }
 
-// Track projection returning distance, nearest point, and segment tangent angle
 function getTrackDistanceAndProjection(x, y) {
   const pts = Tracks.TRACK_WAYPOINTS;
   let minDst = 999999;
@@ -387,25 +390,21 @@ setInterval(() => {
     const room = rooms[code];
     if (room.state !== 'racing') continue;
 
-    // AI steering with lookahead along waypoints & tangent alignment
+    // AI steering: track sequential waypoints directly with lookahead & corner speed reduction
     for (const id in room.players) {
       const p = room.players[id];
       if (p.isAi && p.spinTimer <= 0) {
         const waypoints = Tracks.TRACK_WAYPOINTS;
-        const targetWaypoint = waypoints[(p.checkpoint + 2) % waypoints.length];
-        const targetAngle = Math.atan2(targetWaypoint.y - p.y, targetWaypoint.x - p.x);
+        const targetPt = waypoints[p.aiWaypointIdx % waypoints.length];
+        
+        if (Math.hypot(targetPt.x - p.x, targetPt.y - p.y) < 110) {
+          p.aiWaypointIdx = (p.aiWaypointIdx + 1) % waypoints.length;
+        }
+
+        const targetAngle = Math.atan2(targetPt.y - p.y, targetPt.x - p.x);
         let diff = targetAngle - p.angle;
         while (diff < -Math.PI) diff += Math.PI * 2;
         while (diff > Math.PI) diff -= Math.PI * 2;
-
-        const proj = getTrackDistanceAndProjection(p.x, p.y);
-        if (proj.dst > 72 * 0.7) {
-          // Blend toward tangent angle to prevent wall hugging
-          let tanDiff = proj.tangentAngle - p.angle;
-          while (tanDiff < -Math.PI) tanDiff += Math.PI * 2;
-          while (tanDiff > Math.PI) tanDiff -= Math.PI * 2;
-          diff = diff * 0.6 + tanDiff * 0.4;
-        }
 
         p.steer = diff > 0.08 ? 1 : (diff < -0.08 ? -1 : 0);
         p.gas = true;
@@ -437,6 +436,19 @@ setInterval(() => {
 
       let targetSpeed = (p.gas || p.autoGas) ? stats.topSpeed : 0;
 
+      // Reduce throttle if bot/player is turning sharply for corners
+      if (p.isAi) {
+        const waypoints = Tracks.TRACK_WAYPOINTS;
+        const targetPt = waypoints[p.aiWaypointIdx % waypoints.length];
+        const targetAngle = Math.atan2(targetPt.y - p.y, targetPt.x - p.x);
+        let diff = targetAngle - p.angle;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        if (Math.abs(diff) > 0.45) {
+          targetSpeed *= 0.55;
+        }
+      }
+
       const roadHalfWidth = 72;
       const proj = getTrackDistanceAndProjection(p.x, p.y);
       const trackDist = proj.dst;
@@ -448,13 +460,11 @@ setInterval(() => {
       } else if (trackDist <= roadHalfWidth + 55) {
         targetSpeed *= 0.65;
       } else {
-        // Wall sliding along tangent angle instead of bouncing backward
         const maxAllowed = roadHalfWidth + 50;
         const angleToCenter = Math.atan2(proj.ny - p.y, proj.nx - p.x);
         p.x = proj.nx - Math.cos(angleToCenter) * maxAllowed;
         p.y = proj.ny - Math.sin(angleToCenter) * maxAllowed;
         
-        // Smoothly align velocity along tangent angle
         const currentSpeed = Math.hypot(p.vx, p.vy);
         p.vx = Math.cos(proj.tangentAngle) * currentSpeed * 0.8;
         p.vy = Math.sin(proj.tangentAngle) * currentSpeed * 0.8;
@@ -481,7 +491,7 @@ setInterval(() => {
       p.x += p.vx;
       p.y += p.vy;
 
-      // Checkpoints & 3-Lap Cap
+      // Checkpoints & Laps
       const cp = CHECKPOINTS[p.checkpoint % CHECKPOINTS.length];
       const distToCp = Math.hypot(cp.x - p.x, cp.y - p.y);
       if (distToCp < cp.r) {
@@ -502,7 +512,6 @@ setInterval(() => {
 
       p.distance = (p.lap * CHECKPOINTS.length + p.checkpoint) * 1000 - distToCp;
 
-      // Check if all human players finished (or within 8s of 1st human finishing)
       const humans = Object.values(room.players).filter(pl => !pl.isAi);
       const allHumansFinished = humans.length > 0 && humans.every(pl => pl.finishTime !== null);
       const firstHumanFinished = humans.find(pl => pl.finishTime !== null);
@@ -530,7 +539,7 @@ setInterval(() => {
         }
       });
 
-      // Item drops collection (Marbles cut speed by 50% + 1.5s wobble)
+      // Item drops collection
       room.items.forEach((item, idx) => {
         if (Math.hypot(item.x - p.x, item.y - p.y) < item.r + 15) {
           const isDropper = item.ownerId === p.id;
@@ -566,10 +575,16 @@ setInterval(() => {
 
       for (const id in room.players) {
         const p = room.players[id];
-        if (p.id !== proj.ownerId && Math.hypot(p.x - proj.x, p.y - proj.y) < 30) {
-          p.spinTimer = 45;
-          p.vx += proj.vx * 0.7;
-          p.vy += proj.vy * 0.7;
+        if (p.id !== proj.ownerId && Math.hypot(p.x - proj.x, p.y - proj.y) < proj.r) {
+          if (proj.type === 'boot') {
+            p.vx += proj.vx * 1.2;
+            p.vy += proj.vy * 1.2;
+            p.spinTimer = 50;
+          } else {
+            p.spinTimer = 45;
+            p.vx += proj.vx * 0.7;
+            p.vy += proj.vy * 0.7;
+          }
           room.projectiles.splice(idx, 1);
           break;
         }

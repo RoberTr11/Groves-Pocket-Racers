@@ -116,6 +116,9 @@ if (btnDrift) {
 if (btnItem) {
   btnItem.addEventListener('click', () => {
     socket.emit('player-use-item');
+    // Immediately reset button text so it never feels stuck
+    btnItem.innerText = 'USE ITEM';
+    btnItem.style.background = 'linear-gradient(135deg, #00b09b, #96c93d)';
   });
 }
 
