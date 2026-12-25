@@ -348,12 +348,21 @@ window.addEventListener('load', () => {
   menu.style.padding = '15px';
   menu.style.borderRadius = '10px';
   menu.style.display = 'none';
-  menu.innerHTML = `<button id="btn-skip-track" class="btn btn-danger" style="font-size: 1rem; padding: 8px 16px;">Skip to Next Track ⏭</button>`;
+  menu.innerHTML = `
+    <button id="btn-skip-track" class="btn btn-danger" style="font-size: 0.9rem; padding: 6px 12px; margin-bottom: 8px; display: block; width: 100%;">Skip to Next Track ⏭</button>
+    <label style="font-size: 0.85rem; color: #00f5d4; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+      <input type="checkbox" id="chk-show-road" checked style="width: 16px; height: 16px;"> Show Drawn Road Overlay
+    </label>
+  `;
   document.body.appendChild(menu);
 
   document.getElementById('btn-skip-track').addEventListener('click', () => {
     socket.emit('next-race', { code: currentRoom });
     menu.style.display = 'none';
+  });
+
+  document.getElementById('chk-show-road').addEventListener('change', (e) => {
+    Tracks.showDrawnRoad = e.target.checked;
   });
 });
 
