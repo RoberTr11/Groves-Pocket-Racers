@@ -2,7 +2,7 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const path = require('path');
-const fs = require('fs');
+const Tracks = require('./public/js/tracks.js');
 
 const app = express();
 const server = http.createServer(app);
@@ -34,17 +34,12 @@ const CAR_STATS = {
 
 const AI_NAMES = ['Bot Stig', 'Turbo Tim', 'Nitro Ned', 'Speedy Sam', 'Flash Fran', 'Zoom Zoe', 'Racer Ray', 'Drift Dan'];
 
-// Spline checkpoints with wide perpendicular gates for 1920x1080 widescreen world
-const CHECKPOINTS = [
-  { x: 300, y: 850, r: 240 },
-  { x: 500, y: 350, r: 260 },
-  { x: 1000, y: 200, r: 280 },
-  { x: 1600, y: 350, r: 280 },
-  { x: 1750, y: 750, r: 280 },
-  { x: 1400, y: 900, r: 260 },
-  { x: 950, y: 600, r: 260 },
-  { x: 600, y: 900, r: 240 }
-];
+// Checkpoints derived directly from shared TRACK_WAYPOINTS
+const CHECKPOINTS = Tracks.TRACK_WAYPOINTS.filter((_, idx) => idx % 2 === 0).map(pt => ({
+  x: pt.x,
+  y: pt.y,
+  r: 220
+}));
 
 const ITEM_TYPES = ['Oil Slick', 'Marbles', 'Spring Boot', 'Boxing Glove'];
 
@@ -88,8 +83,8 @@ io.on('connection', (socket) => {
       nickname: (nickname || 'Racer').substring(0, 12),
       carModel: CAR_STATS[carModel] ? carModel : 'Plumber Bro',
       isAi: false,
-      x: 300 + Math.random() * 40,
-      y: 850 + Math.random() * 40,
+      x: Tracks.TRACK_WAYPOINTS[0].x + Math.random() * 30,
+      y: Tracks.TRACK_WAYPOINTS[0].y + Math.random() * 30,
       vx: 0,
       vy: 0,
       angle: 0,
@@ -232,8 +227,8 @@ function startRace(room) {
         nickname: AI_NAMES[i % AI_NAMES.length],
         carModel: randomCar,
         isAi: true,
-        x: 250,
-        y: 800 + i * 35,
+        x: Tracks.TRACK_WAYPOINTS[0].x + 40,
+        y: Tracks.TRACK_WAYPOINTS[0].y + i * 35,
         vx: 0,
         vy: 0,
         angle: 0,
@@ -258,8 +253,8 @@ function startRace(room) {
   let idx = 0;
   for (const id in room.players) {
     const p = room.players[id];
-    p.x = 250 + (idx % 2) * 50;
-    p.y = 800 + Math.floor(idx / 2) * 45;
+    p.x = Tracks.TRACK_WAYPOINTS[0].x + (idx % 2) * 50;
+    p.y = Tracks.TRACK_WAYPOINTS[0].y + Math.floor(idx / 2) * 45;
     p.vx = 0;
     p.vy = 0;
     p.angle = 0;
@@ -275,11 +270,11 @@ function startRace(room) {
   }
 
   room.itemBoxes = [
-    {x: 500, y: 350, active: true, respawn: 0},
-    {x: 1000, y: 200, active: true, respawn: 0},
-    {x: 1600, y: 350, active: true, respawn: 0},
-    {x: 1400, y: 900, active: true, respawn: 0},
-    {x: 950, y: 600, active: true, respawn: 0}
+    {x: Tracks.TRACK_WAYPOINTS[2].x, y: Tracks.TRACK_WAYPOINTS[2].y, active: true, respawn: 0},
+    {x: Tracks.TRACK_WAYPOINTS[5].x, y: Tracks.TRACK_WAYPOINTS[5].y, active: true, respawn: 0},
+    {x: Tracks.TRACK_WAYPOINTS[8].x, y: Tracks.TRACK_WAYPOINTS[8].y, active: true, respawn: 0},
+    {x: Tracks.TRACK_WAYPOINTS[11].x, y: Tracks.TRACK_WAYPOINTS[11].y, active: true, respawn: 0},
+    {x: Tracks.TRACK_WAYPOINTS[14].x, y: Tracks.TRACK_WAYPOINTS[14].y, active: true, respawn: 0}
   ];
 
   io.to(room.code).emit('start-race-screen', {
@@ -291,7 +286,6 @@ function startRace(room) {
 function useItem(room, player) {
   const type = player.item;
   if (type === 'Oil Slick') {
-    // 1-second grace period (stored as dropTime) so dropper doesn't spin out on own puddle
     room.items.push({
       type: 'oil',
       x: player.x - Math.cos(player.angle) * 45,
@@ -312,16 +306,16 @@ function useItem(room, player) {
       });
     }
   } else if (type === 'Spring Boot') {
-    // Shove nearest rival car hard sideways off the road (range: 160px)
+    // Spring Boot: launch visible spring boot kick effect (range: 260px) that shoves rival car sideways
     for (const id in room.players) {
       if (id === player.id) continue;
       const other = room.players[id];
       const dist = Math.hypot(other.x - player.x, other.y - player.y);
-      if (dist < 160) {
+      if (dist < 260) {
         const perpAngle = player.angle + Math.PI / 2;
-        other.vx += Math.cos(perpAngle) * 22;
-        other.vy += Math.sin(perpAngle) * 22;
-        other.spinTimer = 45;
+        other.vx += Math.cos(perpAngle) * 25;
+        other.vy += Math.sin(perpAngle) * 25;
+        other.spinTimer = 50;
       }
     }
   } else if (type === 'Boxing Glove') {
@@ -337,24 +331,27 @@ function useItem(room, player) {
   }
 }
 
-// Helper to calculate distance to closed track spline (approximate distance to center curve)
-function getTrackDistance(x, y) {
-  // Center curve approximation points matching tracks.js
-  const splinePts = [
-    {x: 300, y: 850}, {x: 500, y: 350}, {x: 1000, y: 200}, {x: 1600, y: 350},
-    {x: 1750, y: 750}, {x: 1400, y: 900}, {x: 950, y: 600}, {x: 600, y: 900}
-  ];
+// Exact distance and nearest point projection on TRACK_WAYPOINTS
+function getTrackDistanceAndProjection(x, y) {
+  const pts = Tracks.TRACK_WAYPOINTS;
   let minDst = 999999;
-  for (let i = 0; i < splinePts.length; i++) {
-    const p1 = splinePts[i];
-    const p2 = splinePts[(i + 1) % splinePts.length];
-    const dst = distToSegment(x, y, p1.x, p1.y, p2.x, p2.y);
-    if (dst < minDst) minDst = dst;
+  let nearestX = pts[0].x;
+  let nearestY = pts[0].y;
+
+  for (let i = 0; i < pts.length; i++) {
+    const p1 = pts[i];
+    const p2 = pts[(i + 1) % pts.length];
+    const proj = getSegmentProjection(x, y, p1.x, p1.y, p2.x, p2.y);
+    if (proj.dst < minDst) {
+      minDst = proj.dst;
+      nearestX = proj.x;
+      nearestY = proj.y;
+    }
   }
-  return minDst;
+  return { dst: minDst, nx: nearestX, ny: nearestY };
 }
 
-function distToSegment(x, y, x1, y1, x2, y2) {
+function getSegmentProjection(x, y, x1, y1, x2, y2) {
   const A = x - x1;
   const B = y - y1;
   const C = x2 - x1;
@@ -367,7 +364,7 @@ function distToSegment(x, y, x1, y1, x2, y2) {
   if (param < 0) { xx = x1; yy = y1; }
   else if (param > 1) { xx = x2; yy = y2; }
   else { xx = x1 + param * C; yy = y1 + param * D; }
-  return Math.hypot(x - xx, y - yy);
+  return { dst: Math.hypot(x - xx, y - yy), x: xx, y: yy };
 }
 
 // 30 FPS Physics & Boundary Engine
@@ -417,23 +414,28 @@ setInterval(() => {
 
       let targetSpeed = (p.gas || p.autoGas) ? stats.topSpeed : 0;
 
-      // Track surface boundaries check
-      const roadHalfWidth = 80; // road width is 160
-      const trackDist = getTrackDistance(p.x, p.y);
+      // Track boundaries & alignment with visible road (roadHalfWidth = 72)
+      const roadHalfWidth = 72;
+      const proj = getTrackDistanceAndProjection(p.x, p.y);
+      const trackDist = proj.dst;
 
       if (trackDist <= roadHalfWidth) {
         // Normal Asphalt
         if (room.currentTrackIdx === 0) targetSpeed *= 0.92;
         else if (room.currentTrackIdx === 1) targetSpeed *= 0.96;
         else if (room.currentTrackIdx === 2) targetSpeed *= 1.15;
-      } else if (trackDist <= roadHalfWidth + 65) {
-        // Off-road shoulder (dust/dirt): speed reduced by 35%
+      } else if (trackDist <= roadHalfWidth + 55) {
+        // Off-road shoulder: speed reduced by 35%
         targetSpeed *= 0.65;
       } else {
-        // Outer Guardrail Wall Bounce - clamp back inside and reflect velocity
-        targetSpeed *= 0.3;
-        p.vx *= -0.6;
-        p.vy *= -0.6;
+        // Hard Guardrail Wall Clamp & Velocity Reflection (Can NEVER escape outside track)
+        const maxAllowed = roadHalfWidth + 50;
+        const angleToCenter = Math.atan2(proj.ny - p.y, proj.nx - p.x);
+        p.x = proj.nx - Math.cos(angleToCenter) * maxAllowed;
+        p.y = proj.ny - Math.sin(angleToCenter) * maxAllowed;
+        p.vx *= -0.5;
+        p.vy *= -0.5;
+        targetSpeed *= 0.2;
       }
 
       if (p.drift) {
@@ -455,7 +457,7 @@ setInterval(() => {
       p.x += p.vx;
       p.y += p.vy;
 
-      // Checkpoints & Perpendicular Gates
+      // Checkpoints & Laps
       const cp = CHECKPOINTS[p.checkpoint % CHECKPOINTS.length];
       const distToCp = Math.hypot(cp.x - p.x, cp.y - p.y);
       if (distToCp < cp.r) {
@@ -496,11 +498,10 @@ setInterval(() => {
         }
       });
 
-      // Item drops collision (Oil Slick & Marbles)
+      // Item drops collection
       room.items.forEach((item, idx) => {
         if (Math.hypot(item.x - p.x, item.y - p.y) < item.r + 15) {
           if (item.type === 'oil') {
-            // 1-second grace period for the dropper
             const isDropper = item.ownerId === p.id;
             const age = Date.now() - (item.dropTime || 0);
             if (!isDropper || age > 1000) {
@@ -513,7 +514,7 @@ setInterval(() => {
             const isDropper = item.ownerId === p.id;
             const age = Date.now() - (item.dropTime || 0);
             if (!isDropper || age > 1000) {
-              p.wobbleTimer = 60; // 2-second wobble/traction loss
+              p.wobbleTimer = 60;
               room.items.splice(idx, 1);
             }
           }
@@ -548,6 +549,24 @@ setInterval(() => {
         room.projectiles.splice(idx, 1);
       }
     });
+
+    // Track Hazards Physical Collision (Kangaroos, Crabs, Alien Lasers spin out racers)
+    for (const id in room.players) {
+      const p = room.players[id];
+      if (room.currentTrackIdx === 0) {
+        const kx = 1200 + Math.sin(time * 2) * 250;
+        const ky = 500 + Math.abs(Math.sin(time * 4)) * -50;
+        if (Math.hypot(kx - p.x, ky - p.y) < 45) p.spinTimer = 50;
+      } else if (room.currentTrackIdx === 1) {
+        const cx = 1300 + Math.cos(time * 3) * 300;
+        const cy = 650;
+        if (Math.hypot(cx - p.x, cy - p.y) < 45) p.spinTimer = 50;
+      } else if (room.currentTrackIdx === 2) {
+        const lx = 1100;
+        const ly = 550 + Math.sin(time * 4) * 180;
+        if (Math.hypot(lx - p.x, ly - p.y) < 40) p.spinTimer = 50;
+      }
+    }
 
     io.to(room.code).emit('game-tick', {
       players: Object.values(room.players),

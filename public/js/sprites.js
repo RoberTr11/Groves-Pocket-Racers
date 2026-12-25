@@ -101,7 +101,7 @@ const Sprites = {
     if (type === 'oil') {
       ctx.fillStyle = 'rgba(10, 10, 10, 0.9)';
       ctx.beginPath();
-      ctx.ellipse(0, 0, 36, 22, 0, 0, Math.PI * 2); // Radius 36 glossy puddle
+      ctx.ellipse(0, 0, 36, 22, 0, 0, Math.PI * 2);
       ctx.fill();
     } else if (type === 'marble') {
       ctx.fillStyle = '#00ffff';
@@ -123,3 +123,7 @@ const Sprites = {
     ctx.restore();
   }
 };
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = Sprites;
+}
