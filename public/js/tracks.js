@@ -7,6 +7,9 @@ const Tracks = {
   ],
 
   trackImages: [null, null, null],
+  kangarooSheet: null,
+  crabSheet: null,
+  alienSheet: null,
 
   preloadAssets() {
     for (let i = 0; i < 3; i++) {
@@ -16,6 +19,18 @@ const Tracks = {
         this.trackImages[i] = img;
       }
     }
+    if (!this.kangarooSheet) {
+      this.kangarooSheet = new Image();
+      this.kangarooSheet.src = '/assets/kangaroo_sheet.png';
+    }
+    if (!this.crabSheet) {
+      this.crabSheet = new Image();
+      this.crabSheet.src = '/assets/crab_sheet.png';
+    }
+    if (!this.alienSheet) {
+      this.alienSheet = new Image();
+      this.alienSheet.src = '/assets/alien_sheet.png';
+    }
   },
 
   drawTrackBackground(ctx, trackIdx, width, height) {
@@ -23,73 +38,16 @@ const Tracks = {
     ctx.imageSmoothingEnabled = false;
     this.preloadAssets();
 
+    // 1. Draw 3:2 track background image stretched to 1920x1080
     const bgImg = this.trackImages[trackIdx];
     if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
       ctx.drawImage(bgImg, 0, 0, width, height);
     } else {
-      if (trackIdx === 0) {
-        // Track 1: Outback to Sydney
-        const grad = ctx.createLinearGradient(0, 0, width, height);
-        grad.addColorStop(0, '#b84a26');
-        grad.addColorStop(0.55, '#e07a5f');
-        grad.addColorStop(1, '#00b4d8');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, width, height);
-
-        ctx.fillStyle = '#8a3318';
-        ctx.beginPath();
-        ctx.arc(width * 0.18, height * 0.25, 110, 0, Math.PI * 2);
-        ctx.arc(width * 0.12, height * 0.75, 130, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#e9c46a';
-        ctx.beginPath();
-        ctx.moveTo(width * 0.55, height);
-        ctx.quadraticCurveTo(width * 0.65, height * 0.4, width, height * 0.3);
-        ctx.lineTo(width, height);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = '#f8f9fa';
-        ctx.beginPath();
-        ctx.moveTo(1420, 280);
-        ctx.quadraticCurveTo(1520, 120, 1620, 240);
-        ctx.quadraticCurveTo(1550, 310, 1420, 280);
-        ctx.fill();
-        ctx.fillStyle = '#dcdcdc';
-        ctx.fillRect(1400, 290, 300, 18);
-      } else if (trackIdx === 1) {
-        // Track 2: Deep Sea Trench
-        const grad = ctx.createRadialGradient(width / 2, height / 2, 250, width / 2, height / 2, width);
-        grad.addColorStop(0, '#03045e');
-        grad.addColorStop(0.6, '#023e8a');
-        grad.addColorStop(1, '#0077b6');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, width, height);
-
-        ctx.fillStyle = '#ff007f';
-        ctx.beginPath();
-        ctx.arc(width * 0.2, height * 0.3, 110, 0, Math.PI * 2);
-        ctx.arc(width * 0.85, height * 0.75, 120, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // Track 3: Tranquility Moon Base
-        ctx.fillStyle = '#0b090a';
-        ctx.fillRect(0, 0, width, height);
-
-        ctx.fillStyle = '#fff';
-        for (let i = 0; i < 60; i++) {
-          ctx.fillRect((i * 137) % width, (i * 83) % (height * 0.28), 3, 3);
-        }
-
-        ctx.fillStyle = '#1d3557';
-        ctx.beginPath();
-        ctx.arc(width * 0.22, height * 0.14, 70, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.fillStyle = '#111';
+      ctx.fillRect(0, 0, width, height);
     }
 
-    // 1. Draw Red-and-White Racing Kerbs FIRST (width: 168)
+    // 2. Render Red-and-White Racing Kerbs FIRST (width: 168)
     const pts = this.TRACK_WAYPOINTS;
     ctx.strokeStyle = '#ff0000';
     ctx.lineWidth = 168;
@@ -107,9 +65,9 @@ const Tracks = {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // 2. Draw Dark Textured Asphalt Road ON TOP (width: 144)
-    ctx.strokeStyle = '#2b303a';
-    ctx.lineWidth = 144;
+    // 3. Render Dark Asphalt Road on top (rgba(43, 48, 58, 0.88), width: 148)
+    ctx.strokeStyle = 'rgba(43, 48, 58, 0.92)';
+    ctx.lineWidth = 148;
     ctx.stroke();
 
     // Center Dashed Yellow & White Line
@@ -126,9 +84,9 @@ const Tracks = {
     ctx.translate(p0.x, p0.y);
     ctx.rotate(angle);
     ctx.fillStyle = '#fff';
-    ctx.fillRect(-72, -10, 144, 20);
+    ctx.fillRect(-74, -10, 148, 20);
     ctx.fillStyle = '#111';
-    for (let i = -72; i < 72; i += 20) {
+    for (let i = -74; i < 74; i += 20) {
       if ((i / 20) % 2 === 0) ctx.fillRect(i, -10, 20, 20);
     }
     ctx.restore();
@@ -136,63 +94,68 @@ const Tracks = {
     ctx.restore();
   },
 
-  drawHazards(ctx, trackIdx, hazardPos) {
+  drawHazards(ctx, trackIdx, hazardPos, time) {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
+    this.preloadAssets();
 
-    if (trackIdx === 0) {
-      const kx = hazardPos.x, ky = hazardPos.y;
-      ctx.fillStyle = '#a55a36';
-      ctx.beginPath();
-      ctx.ellipse(kx, ky, 28, 20, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(kx + 16, ky - 18, 14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(kx - 24, ky + 6, 26, 10);
-      ctx.fillRect(kx + 10, ky - 36, 5, 14);
-      ctx.fillRect(kx + 18, ky - 34, 5, 14);
-    } else if (trackIdx === 1) {
-      const cx = hazardPos.x, cy = hazardPos.y;
+    if (trackIdx === 0 && this.kangarooSheet && this.kangarooSheet.complete && this.kangarooSheet.naturalWidth > 0) {
+      // Kangaroo sheet (1 row x 3 cols)
+      const sheetW = this.kangarooSheet.naturalWidth;
+      const sheetH = this.kangarooSheet.naturalHeight;
+      const cellW = sheetW / 3;
+      const frame = Math.floor((time * 6) % 3);
+
+      ctx.save();
+      ctx.translate(hazardPos.x, hazardPos.y);
+      ctx.drawImage(
+        this.kangarooSheet,
+        frame * cellW, 0, cellW, sheetH,
+        -24, -24, 48, 48
+      );
+      ctx.restore();
+    } else if (trackIdx === 1 && this.crabSheet && this.crabSheet.complete && this.crabSheet.naturalWidth > 0) {
+      // Crab sheet (1 row x 2 cols)
+      const sheetW = this.crabSheet.naturalWidth;
+      const sheetH = this.crabSheet.naturalHeight;
+      const cellW = sheetW / 2;
+      const frame = Math.floor((time * 8) % 2);
+
+      ctx.save();
+      ctx.translate(hazardPos.x, hazardPos.y);
+      ctx.drawImage(
+        this.crabSheet,
+        frame * cellW, 0, cellW, sheetH,
+        -24, -24, 48, 48
+      );
+      ctx.restore();
+    } else if (trackIdx === 2 && this.alienSheet && this.alienSheet.complete && this.alienSheet.naturalWidth > 0) {
+      // Alien sheet (1 row x 2 cols): frame 0 calm, frame 1 screaming/firing laser
+      const sheetW = this.alienSheet.naturalWidth;
+      const sheetH = this.alienSheet.naturalHeight;
+      const cellW = sheetW / 2;
+      const frame = Math.sin(time * 5) > 0.3 ? 1 : 0;
+
+      ctx.save();
+      ctx.translate(hazardPos.x, hazardPos.y);
+      ctx.drawImage(
+        this.alienSheet,
+        frame * cellW, 0, cellW, sheetH,
+        -24, -24, 48, 48
+      );
+      if (frame === 1) {
+        ctx.fillStyle = '#00ffcc';
+        ctx.fillRect(24, -4, 90, 8); // laser beam
+      }
+      ctx.restore();
+    } else {
+      // Fallback procedural
       ctx.fillStyle = '#ff4500';
       ctx.beginPath();
-      ctx.ellipse(cx, cy, 30, 20, 0, 0, Math.PI * 2);
+      ctx.arc(hazardPos.x, hazardPos.y, 20, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillRect(cx - 42, cy - 26, 18, 14);
-      ctx.fillRect(cx + 24, cy - 26, 18, 14);
-    } else {
-      const ux = 800, uy = 450;
-      ctx.fillStyle = '#32cd32';
-      ctx.beginPath();
-      ctx.ellipse(ux, uy, 45, 20, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#87cefa';
-      ctx.beginPath();
-      ctx.arc(ux, uy - 8, 16, 0, Math.PI);
-      ctx.fill();
-
-      const lx = 1400, ly = 600;
-      ctx.fillStyle = '#c0c0c0';
-      ctx.fillRect(lx - 25, ly - 25, 50, 50);
-      ctx.fillStyle = '#d4af37';
-      ctx.fillRect(lx - 30, ly, 60, 18);
-
-      const ax = 1000, ay = 250;
-      ctx.fillStyle = '#f8f9fa';
-      ctx.fillRect(ax - 15, ay - 12, 30, 35);
-      ctx.fillStyle = '#ffcc00';
-      ctx.beginPath();
-      ctx.arc(ax + 20, ay, 14, 0, Math.PI * 2);
-      ctx.fill();
-
-      const alx = hazardPos.x, aly = hazardPos.y;
-      ctx.fillStyle = '#32cd32';
-      ctx.beginPath();
-      ctx.arc(alx, aly, 26, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#00ffcc';
-      ctx.fillRect(alx + 25, aly - 5, 100, 10);
     }
+
     ctx.restore();
   }
 };

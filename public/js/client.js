@@ -22,7 +22,57 @@ window.addEventListener('load', () => {
       }
     });
   }
+  renderCharacterPickerIcons();
 });
+
+// Render character selection cards with sliced sprites from cars_sheet.png
+function renderCharacterPickerIcons() {
+  const drivers = [
+    'Dark Father', 'Doc Clock', 'Plumber Bro', 'Cap\'n Sparrowhawk',
+    'The Bat-Knight', 'Martian Marvin', 'Mad Maxine', 'Ash Ketchup'
+  ];
+
+  const sheet = new Image();
+  sheet.src = '/assets/cars_sheet.png';
+
+  document.querySelectorAll('.car-option').forEach((el, idx) => {
+    if (idx < drivers.length) {
+      const carName = drivers[idx];
+      el.setAttribute('data-car', carName);
+      
+      const svgContainer = el.querySelector('svg');
+      if (svgContainer) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 40;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+
+        sheet.onload = () => {
+          const sheetW = sheet.naturalWidth || 512;
+          const sheetH = sheet.naturalHeight || 256;
+          const cellW = sheetW / 4;
+          const cellH = sheetH / 2;
+          const col = idx % 4;
+          const row = Math.floor(idx / 4);
+
+          ctx.drawImage(sheet, col * cellW, row * cellH, cellW, cellH, 0, 0, 64, 40);
+        };
+        if (sheet.complete && sheet.naturalWidth > 0) {
+          const sheetW = sheet.naturalWidth || 512;
+          const sheetH = sheet.naturalHeight || 256;
+          const cellW = sheetW / 4;
+          const cellH = sheetH / 2;
+          const col = idx % 4;
+          const row = Math.floor(idx / 4);
+          ctx.drawImage(sheet, col * cellW, row * cellH, cellW, cellH, 0, 0, 64, 40);
+        }
+
+        svgContainer.replaceWith(canvas);
+      }
+    }
+  });
+}
 
 // Character selection cards
 document.querySelectorAll('.car-option').forEach(el => {
@@ -113,12 +163,11 @@ if (btnDrift) {
   btnDrift.addEventListener('pointerup', () => { driftState = false; btnDrift.classList.remove('pressed'); sendInput(); });
 }
 
-// Bind btnItem directly to pointerdown / touchstart so mobile taps always trigger item use
 let lastItemTrigger = 0;
 function triggerUseItem(e) {
   if (e) e.preventDefault();
   const now = Date.now();
-  if (now - lastItemTrigger < 300) return; // debounce double trigger
+  if (now - lastItemTrigger < 300) return;
   lastItemTrigger = now;
 
   socket.emit('player-use-item');

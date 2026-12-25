@@ -133,7 +133,7 @@ function hostLoop() {
   hostCtx.clearRect(0, 0, hostCanvas.width, hostCanvas.height);
 
   Tracks.drawTrackBackground(hostCtx, trackIndex, 1920, 1080);
-  Tracks.drawHazards(hostCtx, trackIndex, latestHazardPos);
+  Tracks.drawHazards(hostCtx, trackIndex, latestHazardPos, latestTime);
 
   latestItemBoxes.forEach(box => {
     if (box.active) Sprites.drawItem(hostCtx, 'box', box.x, box.y);
@@ -155,15 +155,15 @@ function hostLoop() {
   });
 
   latestPlayers.forEach(p => {
-    hostCtx.save();
-    hostCtx.translate(p.x, p.y);
     Sprites.drawCar(hostCtx, p.carModel, '#ff3333', p.angle, p.speed, p.spinTimer > 0, p.driftCharge, p.invulnTimer);
 
     // Floating Player Name above car
+    hostCtx.save();
+    hostCtx.translate(p.x, p.y);
     hostCtx.fillStyle = '#ffffff';
     hostCtx.font = 'bold 18px sans-serif';
     hostCtx.textAlign = 'center';
-    hostCtx.fillText(p.nickname, 0, -38);
+    hostCtx.fillText(p.nickname, 0, -42);
     hostCtx.restore();
   });
 
