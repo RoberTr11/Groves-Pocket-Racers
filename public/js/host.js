@@ -1,152 +1,175 @@
-const host = {
-  // host logic container
-};
-const Sprites = {
-  drawCar(ctx, carModel, color, angle, speed, isSpinning, driftCharge) {
-    ctx.save();
-    ctx.rotate(angle);
+const socket = io();
 
-    if (isSpinning) {
-      ctx.rotate(Math.random() * Math.PI * 2);
-    }
+let currentRoom = null;
 
-    // Drop Shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 28, 16, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Drift Sparks
-    if (driftCharge > 0) {
-      ctx.fillStyle = driftCharge > 35 ? '#00ffff' : '#ffaa00';
-      ctx.beginPath();
-      ctx.arc(-24, -12 + Math.random() * 24, 6 + Math.random() * 4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    if (carModel === 'Dark Father') {
-      ctx.fillStyle = '#222';
-      ctx.fillRect(-26, -20, 52, 8);
-      ctx.fillRect(-26, 12, 52, 8);
-      ctx.fillStyle = '#ff2222';
-      ctx.fillRect(-16, -10, 32, 20);
-      ctx.fillStyle = '#ff3300';
-      ctx.fillRect(-38, -18, 12, 4);
-      ctx.fillRect(-38, 14, 12, 4);
-    } else if (carModel === 'Doc Clock') {
-      ctx.fillStyle = '#b0c4de';
-      ctx.fillRect(-24, -14, 48, 28);
-      ctx.fillStyle = '#00ffff';
-      ctx.fillRect(-6, -16, 12, 32);
-    } else if (carModel === 'Plumber Bro') {
-      ctx.fillStyle = '#e60012';
-      ctx.beginPath();
-      ctx.arc(0, 0, 16, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#0066cc';
-      ctx.fillRect(-9, -9, 18, 18);
-    } else if (carModel === 'Cap\'n Sparrowhawk') {
-      ctx.fillStyle = '#8b4513';
-      ctx.fillRect(-28, -16, 56, 32);
-      ctx.fillStyle = '#f5deb3';
-      ctx.fillRect(-12, -12, 24, 24);
-    } else if (carModel === 'The Bat-Knight') {
-      ctx.fillStyle = '#1a1a1a';
-      ctx.beginPath();
-      ctx.moveTo(-28, -18);
-      ctx.lineTo(28, -22);
-      ctx.lineTo(28, 22);
-      ctx.lineTo(-28, 18);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#333';
-      ctx.beginPath();
-      ctx.moveTo(-12, -28);
-      ctx.lineTo(0, -18);
-      ctx.lineTo(12, -28);
-      ctx.fill();
-    } else if (carModel === 'Martian Marvin') {
-      ctx.fillStyle = '#32cd32';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 26, 26, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(135, 206, 250, 0.85)';
-      ctx.beginPath();
-      ctx.arc(0, 0, 11, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (carModel === 'Mad Maxine') {
-      ctx.fillStyle = '#333';
-      ctx.fillRect(-26, -15, 52, 30);
-      ctx.fillStyle = '#ff8c00';
-      ctx.fillRect(-11, -7, 22, 14);
-      ctx.fillStyle = '#ccc';
-      ctx.fillRect(2, -5, 9, 10);
-    } else {
-      ctx.fillStyle = '#ffcc00';
-      ctx.fillRect(-20, -13, 40, 26);
-      ctx.fillStyle = '#ff0000';
-      ctx.fillRect(-20, -13, 20, 26);
-    }
-
-    // Wheels
-    ctx.fillStyle = '#111';
-    ctx.fillRect(-15, -20, 11, 7);
-    ctx.fillRect(4, -20, 11, 7);
-    ctx.fillRect(-15, 13, 11, 7);
-    ctx.fillRect(4, 13, 11, 7);
-
-    ctx.restore();
-  },
-
-  drawItem(ctx, type, x, y) {
-    ctx.save();
-    ctx.translate(x, y);
-    if (type === 'oil') {
-      ctx.fillStyle = 'rgba(10, 10, 10, 0.9)';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 36, 22, 0, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (type === 'marble') {
-      const colors = ['#00ffff', '#ff00ff', '#ffff00', '#00ff00', '#ff4500'];
-      for (let i = -12; i <= 12; i += 6) {
-        ctx.fillStyle = colors[Math.abs(i) % colors.length];
-        ctx.beginPath();
-        ctx.arc(i, Math.sin(i * 0.5) * 4, 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#111';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      }
-    } else if (type === 'boot') {
-      // Large, unmistakable brown/gold kicking boot with motion lines
-      ctx.fillStyle = '#8b4513';
-      ctx.beginPath();
-      ctx.moveTo(-16, -10);
-      ctx.lineTo(12, -10);
-      ctx.lineTo(24, 10);
-      ctx.lineTo(-20, 10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#d4af37';
-      ctx.fillRect(-10, 4, 28, 8);
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-25, 0);
-      ctx.lineTo(-35, 0);
-      ctx.stroke();
-    } else if (type === 'box') {
-      ctx.fillStyle = '#ffd700';
-      ctx.fillRect(-18, -18, 36, 36);
-      ctx.strokeStyle = '#ff4500';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(-18, -18, 36, 36);
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 20px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('?', 0, 0);
-    }
-    ctx.restore();
+window.addEventListener('load', () => {
+  if (document.getElementById('host-container')) {
+    socket.emit('host-create-room');
   }
+});
+
+socket.on('room-created', ({ code }) => {
+  currentRoom = code;
+  showScreen('screen-host-lobby');
+  const badge = document.getElementById('display-room-code');
+  if (badge) badge.innerText = code;
+});
+
+const btnToggleAi = document.getElementById('btn-toggle-ai');
+if (btnToggleAi) {
+  btnToggleAi.addEventListener('click', () => {
+    const statusSpan = document.getElementById('ai-toggle-status');
+    const isCurrentlyOn = statusSpan.innerText.includes('ON');
+    socket.emit('toggle-ai', { code: currentRoom, aiFill: !isCurrentlyOn });
+  });
+}
+
+socket.on('update-lobby', ({ players, aiFill }) => {
+  const grid = document.getElementById('host-player-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  players.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'player-card';
+    card.innerHTML = `<h3>${p.nickname}</h3><p>${p.carModel}</p>` +
+      (!p.isAi ? `<button class="btn btn-danger" style="padding: 4px 10px; font-size: 0.75rem; margin-top: 6px;" onclick="kickPlayer('${p.id}')">KICK</button>` : '');
+    grid.appendChild(card);
+  });
+  const statusSpan = document.getElementById('ai-toggle-status');
+  if (statusSpan) statusSpan.innerText = aiFill ? 'ON' : 'OFF';
+});
+
+window.kickPlayer = function(playerId) {
+  socket.emit('kick-player', { playerId });
 };
+
+const btnStartGame = document.getElementById('btn-start-game');
+if (btnStartGame) {
+  btnStartGame.addEventListener('click', () => {
+    socket.emit('start-cup', { code: currentRoom });
+  });
+}
+
+function showScreen(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(screenId);
+  if (target) target.classList.add('active');
+}
+
+// Full 1920x1080 Widescreen Host Canvas Renderer
+let hostCanvas, hostCtx, gameActive = false, trackIndex = 0;
+let latestPlayers = [], latestItems = [], latestItemBoxes = [], latestProjectiles = [], latestTime = 0;
+
+socket.on('start-race-screen', ({ track }) => {
+  showScreen('screen-host-race');
+  initHostCanvas(track.id - 1);
+});
+
+socket.on('game-tick', ({ players, items, itemBoxes, projectiles, trackIdx, time }) => {
+  latestPlayers = players;
+  latestItems = items;
+  latestItemBoxes = itemBoxes;
+  latestProjectiles = projectiles;
+  trackIndex = trackIdx;
+  latestTime = time;
+});
+
+function initHostCanvas(tIdx) {
+  trackIndex = tIdx;
+  hostCanvas = document.getElementById('game-canvas');
+  hostCanvas.width = 1920;
+  hostCanvas.height = 1080;
+  hostCtx = hostCanvas.getContext('2d');
+  gameActive = true;
+  requestAnimationFrame(hostLoop);
+}
+
+function hostLoop() {
+  if (!gameActive) return;
+
+  hostCtx.clearRect(0, 0, hostCanvas.width, hostCanvas.height);
+
+  Tracks.drawTrackBackground(hostCtx, trackIndex, 1920, 1080);
+  Tracks.drawHazards(hostCtx, trackIndex, latestTime);
+
+  latestItemBoxes.forEach(box => {
+    if (box.active) Sprites.drawItem(hostCtx, 'box', box.x, box.y);
+  });
+
+  latestItems.forEach(item => {
+    Sprites.drawItem(hostCtx, item.type, item.x, item.y);
+  });
+
+  latestProjectiles.forEach(proj => {
+    if (proj.type === 'boot') {
+      Sprites.drawItem(hostCtx, 'boot', proj.x, proj.y);
+    } else {
+      hostCtx.fillStyle = '#ff0000';
+      hostCtx.beginPath();
+      hostCtx.arc(proj.x, proj.y, proj.r, 0, Math.PI * 2);
+      hostCtx.fill();
+    }
+  });
+
+  latestPlayers.forEach(p => {
+    hostCtx.save();
+    hostCtx.translate(p.x, p.y);
+    Sprites.drawCar(hostCtx, p.carModel, '#ff3333', p.angle, p.speed, p.spinTimer > 0, p.driftCharge);
+
+    // Floating Player Name above car
+    hostCtx.fillStyle = '#ffffff';
+    hostCtx.font = 'bold 18px sans-serif';
+    hostCtx.textAlign = 'center';
+    hostCtx.fillText(p.nickname, 0, -38);
+    hostCtx.restore();
+  });
+
+  // Widescreen Mini-Leaderboard Top Right
+  hostCtx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+  hostCtx.fillRect(1620, 30, 270, 240);
+  hostCtx.fillStyle = '#00f5d4';
+  hostCtx.font = 'bold 18px sans-serif';
+  hostCtx.fillText('LEADERBOARD', 1690, 65);
+
+  const sorted = [...latestPlayers].sort((a, b) => b.distance - a.distance);
+  sorted.forEach((p, idx) => {
+    hostCtx.fillStyle = '#fff';
+    hostCtx.font = '15px sans-serif';
+    const lapDisplay = p.finishTime ? 'FIN' : `Lap ${p.lap}/3`;
+    hostCtx.fillText(`${idx + 1}. ${p.nickname} (${lapDisplay})`, 1640, 100 + idx * 24);
+  });
+
+  if (gameActive) requestAnimationFrame(hostLoop);
+}
+
+socket.on('race-podium', ({ results }) => {
+  gameActive = false;
+  showScreen('screen-host-podium');
+  const list = document.getElementById('podium-results-list');
+  if (!list) return;
+  list.innerHTML = '';
+  results.forEach((r, idx) => {
+    const li = document.createElement('li');
+    li.style.fontSize = '1.8rem';
+    li.style.margin = '12px 0';
+    li.innerText = `${idx + 1}st Place: ${r.name} (${r.car})`;
+    list.appendChild(li);
+  });
+});
+
+const btnNextTrack = document.getElementById('btn-next-track');
+if (btnNextTrack) {
+  btnNextTrack.addEventListener('click', () => {
+    socket.emit('next-race', { code: currentRoom });
+  });
+}
+
+socket.on('cup-podium-screen', ({ standings }) => {
+  showScreen('screen-cup-podium');
+  const container = document.getElementById('cup-podium-container');
+  if (container) {
+    container.innerHTML = `<h2>🥇 1st: ${standings[0]?.name || ''} (${standings[0]?.points || 0} pts)</h2>` +
+                          `<h3>🥈 2nd: ${standings[1]?.name || ''} (${standings[1]?.points || 0} pts)</h3>` +
+                          `<h4>🥉 3rd: ${standings[2]?.name || ''} (${standings[2]?.points || 0} pts)</h4>`;
+  }
+});
