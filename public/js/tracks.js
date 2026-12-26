@@ -19,7 +19,7 @@ const Tracks = {
   cleanedKangaroo: null,
   cleanedCrab: null,
   cleanedAlien: null,
-  showDebugOverlay: false,
+  showDebugOverlay: false, // Default unchecked
 
   cleanMagentaSprite(img) {
     if (!img || !img.complete || img.naturalWidth === 0) return img;
@@ -97,11 +97,12 @@ const Tracks = {
     if (this.showDebugOverlay) {
       const pts = this.getWaypoints(trackIdx);
 
-      function drawOverlayCurve(ctx, widthPx, strokeStyle) {
+      function drawOverlayCurve(ctx, widthPx, strokeStyle, isDashed = false) {
         ctx.strokeStyle = strokeStyle;
         ctx.lineWidth = widthPx;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+        if (isDashed) ctx.setLineDash([15, 15]);
         ctx.beginPath();
         ctx.moveTo(pts[0].x, pts[0].y);
         for (let i = 0; i < pts.length; i++) {
@@ -113,48 +114,53 @@ const Tracks = {
         }
         ctx.closePath();
         ctx.stroke();
+        if (isDashed) ctx.setLineDash([]);
       }
 
       ctx.save();
-      ctx.globalAlpha = 0.6;
-      drawOverlayCurve(ctx, 280, 'rgba(255, 0, 0, 0.4)');
-      drawOverlayCurve(ctx, 170, 'rgba(0, 255, 240, 0.6)');
+      ctx.globalAlpha = 0.75;
 
+      // 1. Outer guardrail walls (roadHalfWidth + 55 = 140) in dashed red
+      drawOverlayCurve(ctx, 280, 'rgba(255, 50, 50, 0.7)', true);
+
+      // 2. Invisible asphalt centerline in cyan
+      drawOverlayCurve(ctx, 170, 'rgba(0, 245, 212, 0.5)');
+
+      // 3. Every perpendicular checkpoint gate labeled CP 0, CP 1, ...
       pts.forEach((pt, idx) => {
         if (idx % 2 === 0) {
+          const pPrev = pts[(idx - 1 + pts.length) % pts.length];
+          const pNext = pts[(idx + 1) % pts.length];
+          const angle = Math.atan2(pNext.y - pPrev.y, pNext.x - pPrev.x) + Math.PI / 2;
+
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(angle);
+          ctx.fillStyle = 'rgba(255, 255, 0, 0.7)';
+          ctx.fillRect(-85, -4, 170, 8); // perpendicular gate
+          ctx.restore();
+
           ctx.fillStyle = '#ffff00';
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 12, 0, Math.PI * 2);
+          ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#000';
-          ctx.font = 'bold 12px sans-serif';
+          ctx.font = 'bold 11px sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(`CP${idx/2}`, pt.x, pt.y);
         }
       });
 
+      // 4. Bright cyan Start/Finish line across waypoints angled toward waypoints
       const p0 = pts[0], p1 = pts[1];
-      const angle = Math.atan2(p1.y - p0.y, p1.x - p0.x) + Math.PI / 2;
+      const startAngle = Math.atan2(p1.y - p0.y, p1.x - p0.x) + Math.PI / 2;
       ctx.save();
       ctx.translate(p0.x, p0.y);
-      ctx.rotate(angle);
+      ctx.rotate(startAngle);
       ctx.fillStyle = '#00ffff';
-      ctx.fillRect(-85, -6, 170, 12);
+      ctx.fillRect(-85, -8, 170, 16);
       ctx.restore();
-
-      const startAngle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
-      const perpAngle = startAngle + Math.PI / 2;
-      for (let i = 0; i < 8; i++) {
-        const offset = ((i % 2) === 0 ? 1 : -1) * 28;
-        const rowBack = Math.floor(i / 2) * 50;
-        const gx = p0.x - Math.cos(startAngle) * rowBack + Math.cos(perpAngle) * offset;
-        const gy = p0.y - Math.sin(startAngle) * rowBack + Math.sin(perpAngle) * offset;
-        ctx.fillStyle = '#00ff00';
-        ctx.beginPath();
-        ctx.arc(gx, gy, 8, 0, Math.PI * 2);
-        ctx.fill();
-      }
 
       ctx.restore();
     }
