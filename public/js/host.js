@@ -22,8 +22,9 @@ let clickedWaypoints = [];
 function initEditMode() {
   document.body.innerHTML = `
     <div style="position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-      <h2 style="color: #00f5d4; margin-bottom: 10px;">Waypoint Tracer - Track ${editTrackIdx + 1}</h2>
-      <canvas id="edit-canvas" width="1920" height="1080" style="width: 90vw; height: auto; max-height: 72vh; border: 2px solid #00f5d4; cursor: crosshair;"></canvas>
+      <h2 style="color: #00f5d4; margin-bottom: 10px;">Waypoint & Start-Line Tracer - Track ${editTrackIdx + 1}</h2>
+      <p style="color: #aaa; margin-bottom: 10px; font-size: 0.95rem;">Click Point 1 directly on the painted Checkered Finish Line, Click Point 2 ahead in the racing direction, then click ~15–20 dots around the center of the road.</p>
+      <canvas id="edit-canvas" width="1920" height="1080" style="width: 90vw; height: auto; max-height: 70vh; border: 2px solid #00f5d4; cursor: crosshair;"></canvas>
       <div style="margin-top: 15px; display: flex; gap: 15px;">
         <button id="btn-undo" class="btn" style="padding: 10px 20px; font-size: 1rem;">Undo Last Point</button>
         <button id="btn-copy" class="btn" style="padding: 10px 20px; font-size: 1rem; background: linear-gradient(135deg, #00f5d4, #7b2cbf);">Copy Waypoints JSON</button>
@@ -73,8 +74,9 @@ function initEditMode() {
     }
 
     if (clickedWaypoints.length > 0) {
-      ctx.strokeStyle = '#2b303a';
-      ctx.lineWidth = 152;
+      // Semi-transparent road width preview
+      ctx.strokeStyle = 'rgba(0, 245, 212, 0.4)';
+      ctx.lineWidth = 170;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
@@ -89,6 +91,20 @@ function initEditMode() {
       ctx.closePath();
       ctx.stroke();
 
+      // If at least 2 points exist, draw bright cyan perpendicular Start/Finish line across Point 1 angled toward Point 2
+      if (clickedWaypoints.length >= 2) {
+        const p0 = clickedWaypoints[0];
+        const p1 = clickedWaypoints[1];
+        const startAngle = Math.atan2(p1.y - p0.y, p1.x - p0.x) + Math.PI / 2;
+        ctx.save();
+        ctx.translate(p0.x, p0.y);
+        ctx.rotate(startAngle);
+        ctx.fillStyle = '#00ffff';
+        ctx.fillRect(-85, -8, 170, 16);
+        ctx.restore();
+      }
+
+      // Numbered waypoint dots
       clickedWaypoints.forEach((pt, idx) => {
         ctx.fillStyle = idx === 0 ? '#00ff00' : '#ff0000';
         ctx.beginPath();
@@ -323,6 +339,8 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('load', () => {
   if (isTemplateMode || isEditMode) return;
+  Tracks.showDebugOverlay = false;
+
   const cog = document.createElement('button');
   cog.innerText = '⚙';
   cog.style.position = 'fixed';
@@ -351,7 +369,7 @@ window.addEventListener('load', () => {
   menu.innerHTML = `
     <button id="btn-skip-track" class="btn btn-danger" style="font-size: 0.9rem; padding: 6px 12px; margin-bottom: 8px; display: block; width: 100%;">Skip to Next Track ⏭</button>
     <label style="font-size: 0.85rem; color: #00f5d4; display: flex; align-items: center; gap: 8px; cursor: pointer;">
-      <input type="checkbox" id="chk-show-road" checked style="width: 16px; height: 16px;"> Show Drawn Road Overlay
+      <input type="checkbox" id="chk-show-road" style="width: 16px; height: 16px;"> Show Invisible Track & Checkpoints
     </label>
   `;
   document.body.appendChild(menu);
@@ -362,7 +380,7 @@ window.addEventListener('load', () => {
   });
 
   document.getElementById('chk-show-road').addEventListener('change', (e) => {
-    Tracks.showDrawnRoad = e.target.checked;
+    Tracks.showDebugOverlay = e.target.checked;
   });
 });
 
